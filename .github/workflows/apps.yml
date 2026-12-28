@@ -22,7 +22,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm run preparar
-      - run: ./gradlew assembleDebug --no-daemon
+      - run: ./gradlew :app:assembleDebug --no-daemon
         working-directory: app/android
       - uses: actions/upload-artifact@v4
         with:
