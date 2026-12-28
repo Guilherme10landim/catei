@@ -1,0 +1,17 @@
+{
+  "appId": "br.com.catei.app",
+  "appName": "Catei",
+  "webDir": "www",
+  "backgroundColor": "#ff3d1f",
+  "plugins": {
+    "BackgroundRunner": {
+      "label": "br.com.catei.app.precos",
+      "src": "aviso.js",
+      "event": "verPrecos",
+      "repeat": true,
+      "interval": 120,
+      "autoStart": true,
+      "smallIcon": "ic_aviso"
+    }
+  }
+}

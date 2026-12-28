@@ -1,0 +1,36 @@
+name: Atualizar e publicar o Catei
+on:
+  push:
+    branches: [main]
+  schedule:
+    # em UTC: 13:17, 19:17, 01:17 e 07:17 em São Paulo
+    - cron: '17 4,10,16,22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # se nenhuma loja responder, para aqui e o site fica com os preços da rodada anterior
+      - run: node coletor/coletar.mjs
+      - run: |
+          mkdir _site
+          cp -r index.html estilo.css app.js dados.json sw.js manifest.webmanifest icone-192.png icone-512.png fontes _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: pages
+        uses: actions/deploy-pages@v4
