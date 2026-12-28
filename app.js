@@ -16,7 +16,7 @@ const link = (loja, nome, url) => { const u = url && url.startsWith('https://') 
 
 // ---------- o que fica guardado no aparelho ----------
 const CH = 'catei1', NT = window.DropouNativo; // NT só existe no app instalado (pasta app/)
-let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, avLojas: Object.keys(LOJAS), avTipos: ['gratis', 'plano', 'lista', 'promo'], avEnviado: '', tema: 'light' };
+let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, avLojas: Object.keys(LOJAS), avTipos: ['gratis', 'plano', 'lista', 'promo'], avEnviado: '', avNao: false, avPediu: 0, tema: 'light' };
 try { G = Object.assign(G, JSON.parse(localStorage.getItem(CH)) || {}); } catch (e) {}
 const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(G)); } catch (e) {} avisar(); sincroniza(); };
 let D = null, tela = 'inicio', vis = 40, corte = 0;
@@ -81,15 +81,20 @@ function sincroniza() {
 async function preparaPush(reg) {
   if (!PUSH.url || !reg.pushManager || !window.Notification) return;
   PUSH.reg = reg; PUSH.sub = await reg.pushManager.getSubscription(); PUSH.chave = (await pega(PUSH.url + '/chave')).chave; PUSH.tem = true; sincroniza(); pinta();
+  if (PUSH.sub || G.avNao) return; if (Notification.permission === 'granted') return ligaPush(true);
+  // liga sozinho: o navegador só deixa pedir permissão num toque, então o pedido sai no primeiro toque da tela
+  if (Notification.permission !== 'default' || iphone && !naTela || agora() - G.avPediu < 7 * 864e5) return;
+  const toque = e => { if (e.target.closest?.('a[target=_blank], .caixa')) return; removeEventListener('click', toque, true); if (!PUSH.sub && !G.avNao) { G.avPediu = agora(); ligaPush(true); salvar(); } };
+  addEventListener('click', toque, true);
 }
 // o iPhone só aceita o pedido feito na hora do toque, por isso a chave já vem carregada
-async function ligaPush() {
+async function ligaPush(sozinho) {
   PUSH.erro = ''; let s;
-  try { s = await PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(PUSH.chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) }); await manda('/entrar', s, escolhas()); PUSH.sub = s; PUSH.novo = true; }
-  catch (e) { console.error(e); if (s) await s.unsubscribe().catch(() => {}); if (Notification.permission !== 'denied') PUSH.erro = 'Não deu certo agora. Tente de novo daqui a pouco.'; }
+  try { s = await PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(PUSH.chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) }); await manda('/entrar', s, escolhas()); PUSH.sub = s; G.avNao = false; salvar(); }
+  catch (e) { console.error(e); if (s) await s.unsubscribe().catch(() => {}); if (!sozinho && Notification.permission !== 'denied') PUSH.erro = 'Não deu certo agora. Tente de novo daqui a pouco.'; }
   pinta();
 }
-async function desligaPush() { const s = PUSH.sub; PUSH.sub = null; PUSH.novo = false; clearTimeout(PUSH.espera); G.avEnviado = ''; await manda('/sair', s).catch(() => {}); await s.unsubscribe().catch(() => {}); pinta(); }
+async function desligaPush() { const s = PUSH.sub; PUSH.sub = null; G.avNao = true; clearTimeout(PUSH.espera); G.avEnviado = ''; salvar(); await manda('/sair', s).catch(() => {}); await s.unsubscribe().catch(() => {}); pinta(); }
 const AV_TIPOS = { gratis: 'Jogo de graça', lista: 'Preço da minha lista', plano: 'PS Plus e Game Pass', promo: 'Promoção grande' };
 function caixaEscolhas() {
   const grupo = (titulo, campo, nomes) => {
@@ -101,7 +106,7 @@ function caixaEscolhas() {
 }
 function caixaPush() {
   if (NT || !PUSH.url) return null; const t = 'Avisos no celular';
-  if (iphone && !naTela) return caixa('Avisos no iPhone', 'Abra o Dropou no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e ligue os avisos.');
+  if (iphone && !naTela) return caixa('Avisos no iPhone', 'Abra o Dropou no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e permita as notificações.');
   if (!PUSH.tem) return null;
   if (Notification.permission === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Dropou nos ajustes do aparelho pra receber os avisos.');
   if (PUSH.sub) return caixaEscolhas();
@@ -123,7 +128,7 @@ function telaInicio() {
     const tg = mk('span', null, 'tag'); tg.append(r); const t = div('txt', tg, mk('h1', h.nome), mk('p', `De graça ${LOJAS[h.loja].na}. Pegou, é seu pra sempre.`), div('acoes', a('Pegar de graça', urlGratis(h), 'bot pri'), peguei(h)));
     if (p) t.append(proximo(p)); s.append(c, capa(f), t); n.push(s);
   } else { n.push(div('vazio', mk('h1', 'Nenhum jogo grátis agora'), mk('p', minha('epic') ? 'A Epic costuma soltar um novo às 13h.' : 'O jogo grátis do dia sai na Epic, no PC.', 'f'))); if (p) n.push(proximo(p)); }
-  if (!PUSH.sub || PUSH.novo) { const c = caixaPush(); if (c) n.push(c); }
+  if (iphone && !naTela) { const c = caixaPush(); if (c) n.push(c); }
   const on = div('', mk('h3', 'Onde você joga?'), chipsPlat()); on.id = 'onde'; n.push(on);
   livre.slice(1).forEach(x => n.push(linha(x, `De graça ${LOJAS[x.loja].na} ${x.fim ? 'até ' + quando(x.fim, x.hora) : 'por tempo limitado'}`, a('Pegar', urlGratis(x), 'bot pri'), peguei(x))));
 
@@ -256,6 +261,9 @@ const pega = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
   D = d; D.eventos ||= []; $('carga').hidden = true; avisar();
   $('rodape').textContent = `Preços de ${quando(d.atualizado, 1)}. Steam, Xbox, Nintendo e os jogos grátis da Epic são lidos direto das lojas. Os preços da PlayStation e as ofertas pagas da Epic vêm de reportagens, com link em cada uma.${Object.keys(AFILIADO).length ? ' Alguns links pagam comissão ao Dropou, sem mudar o seu preço.' : ''}`; pinta();
 }).catch(e => { console.error(e); $('carga').textContent = 'Não consegui carregar as ofertas. Recarregue a página.'; });
-if (NT) NT.pronto.then(pinta);
+if (NT) NT.pronto.then(async () => {
+  if (NT.site && !G.avPediu) { G.avPediu = agora(); G.avisoGratis = G.avisoAgenda = true; salvar(); if (NT.permissao === 'prompt') await NT.pedir(); }
+  pinta();
+});
 if (!NT && 'serviceWorker' in navigator && self === top && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(preparaPush).catch(e => console.warn(e));
 }
