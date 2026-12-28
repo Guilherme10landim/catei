@@ -67,6 +67,33 @@ function caixaNativa(chave, titulo, desligado, ligado) {
 const temAgenda = !NT && !/claude/.test(location.hostname) && self === top;
 const lembrar = (id, curto) => { if (!temAgenda || !/^[\w-]+$/.test(id)) return null; const l = a(curto ? null : 'Me lembrar', `agenda/${id}.ics`, 'bot leve' + (curto ? ' sino' : '')); if (curto) l.append(icone(SINO)); l.setAttribute('aria-label', 'Me lembrar no calendário do celular'); return l; };
 
+// aviso de jogo grátis no site (Web Push); o endereço do servidor (pasta avisos/) fica no index.html
+const PUSH = { url: document.querySelector('meta[name=avisos]').content.replace(/\/$/, ''), tem: false, sub: null, erro: '' };
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+const naTela = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const manda = (p, s) => fetch(PUSH.url + p, { method: 'POST', body: JSON.stringify({ entrega: s.endpoint }) }).then(r => { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); });
+async function preparaPush(reg) {
+  if (!PUSH.url || !reg.pushManager || !window.Notification) return;
+  PUSH.reg = reg; PUSH.sub = await reg.pushManager.getSubscription(); PUSH.chave = (await pega(PUSH.url + '/chave')).chave; PUSH.tem = true; pinta();
+}
+// o iPhone só aceita o pedido feito na hora do toque, por isso a chave já vem carregada
+async function ligaPush() {
+  PUSH.erro = ''; let s;
+  try { s = await PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(PUSH.chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) }); await manda('/entrar', s); PUSH.sub = s; }
+  catch (e) { console.error(e); if (s) await s.unsubscribe().catch(() => {}); if (Notification.permission !== 'denied') PUSH.erro = 'Não deu certo agora. Tente de novo daqui a pouco.'; }
+  pinta();
+}
+async function desligaPush() { const s = PUSH.sub; PUSH.sub = null; await manda('/sair', s).catch(() => {}); await s.unsubscribe().catch(() => {}); pinta(); }
+function caixaPush() {
+  if (NT || !PUSH.url) return null; const t = 'Aviso de jogo grátis';
+  if (iphone && !naTela) return caixa(t + ' no iPhone', 'Abra o Catei no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e ligue o aviso.');
+  if (!PUSH.tem) return null;
+  if (Notification.permission === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Catei nos ajustes do aparelho pra receber os avisos.');
+  if (PUSH.sub) return caixa(t + ' ligado', 'Você recebe um aviso quando sair um jogo de graça na Epic.', mk('button', 'Desligar', '', desligaPush));
+  const b = mk('button', 'Ligar aviso', 'pri', () => { b.disabled = true; b.textContent = 'Ligando…'; ligaPush(); });
+  return caixa(t, PUSH.erro || 'Receba uma notificação quando sair um jogo de graça na Epic. O Catei guarda só o código de entrega do aviso, sem nome nem e-mail.', b);
+}
+
 // ---------- início ----------
 const urlGratis = g => /^https:\/\/store\.epicgames\.com\//.test(g.url || '') ? g.url : LOJAS[g.loja].gratis || link(g.loja, g.nome);
 const abertos = () => D.gratis.filter(x => minha(x.loja) && (!x.fim || new Date(x.fim) > agora()));
@@ -81,6 +108,7 @@ function telaInicio() {
     const tg = mk('span', null, 'tag'); tg.append(r); const t = div('txt', tg, mk('h1', h.nome), mk('p', `De graça ${LOJAS[h.loja].na}. Pegou, é seu pra sempre.`), div('acoes', a('Pegar de graça', urlGratis(h), 'bot pri'), peguei(h)));
     if (p) t.append(proximo(p)); s.append(c, capa(f), t); n.push(s);
   } else { n.push(div('vazio', mk('h1', 'Nenhum jogo grátis agora'), mk('p', minha('epic') ? 'A Epic costuma soltar um novo às 13h.' : 'O jogo grátis do dia sai na Epic, no PC.', 'f'))); if (p) n.push(proximo(p)); }
+  if (!PUSH.sub) { const c = caixaPush(); if (c) n.push(c); }
   const on = div('', mk('h3', 'Onde você joga?'), chipsPlat()); on.id = 'onde'; n.push(on);
   livre.slice(1).forEach(x => n.push(linha(x, `De graça ${LOJAS[x.loja].na} até ${quando(x.fim, x.hora)}`, a('Pegar', urlGratis(x), 'bot pri'), peguei(x))));
 
@@ -183,6 +211,7 @@ function telaLista() {
     else if (NT.permissao !== 'denied') n.push(caixa('Aviso no celular', 'O Catei avisa quando um jogo da sua lista chegar no preço.', mk('button', 'Ligar aviso', 'pri', () => NT.pedir().then(pinta))));
     const c = caixaNativa('avisoGratis', 'Aviso de jogo grátis', 'O celular avisa quando sair um jogo de graça.', 'O celular avisa quando sair um jogo de graça.'); if (c) n.push(c);
   }
+  const cp = caixaPush(); if (cp) n.push(cp);
   const q = Object.keys(G.catados).length; if (q) n.push(caixa(q === 1 ? 'Você já pegou 1 jogo grátis' : `Você já pegou ${q} jogos grátis`, 'Continue marcando "Já peguei" no início.'));
   $('t-lista').replaceChildren(...n);
 }
@@ -213,5 +242,5 @@ const pega = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
   $('rodape').textContent = `Preços de ${quando(d.atualizado, 1)}. Steam, Xbox, Nintendo e os jogos grátis da Epic são lidos direto das lojas. Os preços da PlayStation e as ofertas pagas da Epic vêm de reportagens, com link em cada uma.${Object.keys(AFILIADO).length ? ' Alguns links pagam comissão ao Catei, sem mudar o seu preço.' : ''}`; pinta();
 }).catch(e => { console.error(e); $('carga').textContent = 'Não consegui carregar as ofertas. Recarregue a página.'; });
 if (NT) NT.pronto.then(pinta);
-if (!NT && 'serviceWorker' in navigator && self === top && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NT && 'serviceWorker' in navigator && self === top && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(preparaPush).catch(e => console.warn(e));
 }

@@ -1,0 +1,10 @@
+{
+  "name": "catei-avisos",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  // o banco é criado pela Cloudflare na publicação; o número abaixo é só um lugar reservado
+  "d1_databases": [{ "binding": "DB", "database_name": "catei-avisos", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  // a cada 5 minutos; só envia entre 9h e 22h de São Paulo
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": { "SITE": "https://guilherme10landim.github.io/catei/" }
+}

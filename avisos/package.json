@@ -1,0 +1,8 @@
+{
+  "name": "catei-avisos",
+  "description": "Servidor que avisa no celular quando sai um jogo de graça.",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node teste.mjs" },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

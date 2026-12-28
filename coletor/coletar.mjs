@@ -108,3 +108,5 @@ for (const e of futuros) if (/^[\w-]+$/.test(e.id)) {
 }
 await writeFile(new URL('../dados.json', aqui), JSON.stringify({ atualizado: new Date().toISOString(), gratis, eventos, jogos: lista, lancamentos: base.lancamentos }, null, 0).replace(/\{"nome"/g, '\n{"nome"'));
 const c = {}; lista.forEach(j => j.ofertas.forEach(o => c[o.loja] = (c[o.loja] || 0) + 1)); console.log(JSON.stringify({ jogos: lista.length, porLoja: c, emMaisDeUma: lista.filter(j => j.ofertas.length > 1).length, lidos: feito, falhou }));
+// arquivo pequeno para o aviso no celular (sw.js e avisos/)
+await writeFile(new URL('../gratis.json', aqui), JSON.stringify(gratis.map(({ id, nome, loja, plano, url, ini, fim }) => ({ id, nome, loja, plano, url, ini, fim }))));

@@ -15,6 +15,7 @@ env:
 jobs:
   android:
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     timeout-minutes: 30
     defaults: { run: { working-directory: app } }
     steps:
@@ -36,6 +37,13 @@ jobs:
         with:
           name: catei-android-teste
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      # link direto pra baixar no celular, sem precisar entrar no GitHub
+      - name: Publicar o app de teste
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk catei-teste.apk
+          gh release view teste >/dev/null 2>&1 || gh release create teste --prerelease --title "Catei para testar no Android" --notes "Versão de teste. Se já tiver o Catei instalado, apague antes de instalar esta."
+          gh release upload teste catei-teste.apk --clobber
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
   iphone:
     runs-on: macos-latest
     timeout-minutes: 40
