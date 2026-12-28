@@ -1,4 +1,4 @@
-# Avisos do Catei
+# Avisos do Dropou
 Servidor pequeno (Cloudflare Workers + D1) que manda uma notificação quando sai um jogo de graça na Epic.
 
 - Guarda só o endereço de entrega que o navegador cria. Sem nome, e-mail ou conta.

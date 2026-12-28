@@ -1,4 +1,4 @@
-package br.com.catei.app;
+package br.app.dropou;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

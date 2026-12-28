@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # troque aqui quando o site tiver endereço próprio
-  CATEI_SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+  DROPOU_SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -35,14 +35,15 @@ jobs:
           ! $A dump permissions android/app/build/outputs/apk/debug/app-debug.apk | grep -E "LOCATION|EXACT_ALARM"
       - uses: actions/upload-artifact@v4
         with:
-          name: catei-android-teste
+          name: dropou-android-teste
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
       # link direto pra baixar no celular, sem precisar entrar no GitHub
       - name: Publicar o app de teste
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk catei-teste.apk
-          gh release view teste >/dev/null 2>&1 || gh release create teste --prerelease --title "Catei para testar no Android" --notes "Versão de teste. Se já tiver o Catei instalado, apague antes de instalar esta."
-          gh release upload teste catei-teste.apk --clobber
+          cp android/app/build/outputs/apk/debug/app-debug.apk dropou-teste.apk
+          gh release view teste >/dev/null 2>&1 || gh release create teste --prerelease --title "Dropou para testar no Android" --notes "Versão de teste. Se já tiver o Dropou instalado, apague antes de instalar esta."
+          gh release edit teste --title "Dropou para testar no Android" --notes "Versão de teste. Se já tiver o app instalado, apague antes de instalar esta."
+          gh release upload teste dropou-teste.apk --clobber
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
   iphone:
     runs-on: macos-latest

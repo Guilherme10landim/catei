@@ -15,7 +15,7 @@ const AFILIADO = {};
 const link = (loja, nome, url) => { const u = url && url.startsWith('https://') ? url : LOJAS[loja].busca(encodeURIComponent(nome)); return AFILIADO[loja] ? AFILIADO[loja](u) : u; };
 
 // ---------- o que fica guardado no aparelho ----------
-const CH = 'catei1', NT = window.CateiNativo; // NT só existe no app instalado (pasta app/)
+const CH = 'catei1', NT = window.DropouNativo; // NT só existe no app instalado (pasta app/)
 let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, tema: 'light' };
 try { G = Object.assign(G, JSON.parse(localStorage.getItem(CH)) || {}); } catch (e) {}
 const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(G)); } catch (e) {} avisar(); };
@@ -47,7 +47,7 @@ const topo = (t, sub, l) => { const e = div('topo', mk('h2', t)); if (l) e.appen
 const bloco = (...n) => { const s = mk('section', null, 'bloco'); s.append(...n); return s; };
 const meta = document.querySelector('meta[name=link-do-app]').content;
 const endereco = () => NT ? NT.site : meta || location.href.split('#')[0];
-const zap = t => 'https://wa.me/?text=' + encodeURIComponent(t + '\nVi no Catei: ' + endereco());
+const zap = t => 'https://wa.me/?text=' + encodeURIComponent(t + '\nVi no Dropou: ' + endereco());
 
 // ---------- avisos ----------
 // guarda no aparelho o que o aviso precisa saber; o que já está na tela conta como visto
@@ -60,7 +60,7 @@ const caixa = (t, p, ...n) => div('caixa', mk('h3', t), mk('p', p, 'f'), ...n);
 const liga = (chave, t) => mk('button', t, 'pri', async () => { if (NT.permissao !== 'granted' && !await NT.pedir()) return pinta(); G[chave] = true; salvar(); pinta(); });
 function caixaNativa(chave, titulo, desligado, ligado) {
   if (!NT.site) return null;
-  if (NT.permissao === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Catei nos ajustes do celular pra receber os avisos.');
+  if (NT.permissao === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Dropou nos ajustes do celular pra receber os avisos.');
   return G[chave] && NT.permissao === 'granted' ? caixa(titulo + ' ligado', ligado, mk('button', 'Desligar', '', () => { G[chave] = false; salvar(); pinta(); })) : caixa(titulo, desligado, liga(chave, 'Ligar aviso'));
 }
 // no site o lembrete é um evento de calendário com alarme, que funciona até no iPhone
@@ -86,12 +86,12 @@ async function ligaPush() {
 async function desligaPush() { const s = PUSH.sub; PUSH.sub = null; await manda('/sair', s).catch(() => {}); await s.unsubscribe().catch(() => {}); pinta(); }
 function caixaPush() {
   if (NT || !PUSH.url) return null; const t = 'Aviso de jogo grátis';
-  if (iphone && !naTela) return caixa(t + ' no iPhone', 'Abra o Catei no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e ligue o aviso.');
+  if (iphone && !naTela) return caixa(t + ' no iPhone', 'Abra o Dropou no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e ligue o aviso.');
   if (!PUSH.tem) return null;
-  if (Notification.permission === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Catei nos ajustes do aparelho pra receber os avisos.');
+  if (Notification.permission === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Dropou nos ajustes do aparelho pra receber os avisos.');
   if (PUSH.sub) return caixa(t + ' ligado', 'Você recebe um aviso quando sair um jogo de graça na Epic.', mk('button', 'Desligar', '', desligaPush));
   const b = mk('button', 'Ligar aviso', 'pri', () => { b.disabled = true; b.textContent = 'Ligando…'; ligaPush(); });
-  return caixa(t, PUSH.erro || 'Receba uma notificação quando sair um jogo de graça na Epic. O Catei guarda só o código de entrega do aviso, sem nome nem e-mail.', b);
+  return caixa(t, PUSH.erro || 'Receba uma notificação quando sair um jogo de graça na Epic. O Dropou guarda só o código de entrega do aviso, sem nome nem e-mail.', b);
 }
 
 // ---------- início ----------
@@ -162,7 +162,7 @@ function ficha(j) {
   if (!o.length) n.push(mk('p', 'Sem promoção nas suas plataformas agora.', 'f'));
   const v = G.olho[j.nome], f = mk('form'), i = mk('input'), lb = mk('label', 'Quero pagar no máximo'), s = mk('button', v ? 'Mudar' : 'Guardar', 'pri'); i.id = 'alvo'; lb.htmlFor = 'alvo'; i.inputMode = 'decimal'; i.placeholder = 'R$ 50'; i.autocomplete = 'off'; if (v) i.value = 'R$ ' + reais(v); s.type = 'submit'; f.append(lb, i, s);
   f.onsubmit = e => { e.preventDefault(); const k = parseFloat(i.value.replace(/[^\d,.]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.')); if (!(k > 0)) { i.focus(); return; } G.olho[j.nome] = k; salvar(); $('folha').close(); pinta(); if (NT && NT.site && NT.permissao !== 'granted' && NT.permissao !== 'denied') NT.pedir().then(pinta); };
-  const al = div('alvo', mk('h3', v ? 'Está na sua lista' : 'Quer pagar menos?'), mk('p', NT && NT.site ? 'Diga seu preço e o Catei avisa quando chegar.' : 'Diga seu preço. Quando chegar, ele aparece no início do Catei.', 'f'), f);
+  const al = div('alvo', mk('h3', v ? 'Está na sua lista' : 'Quer pagar menos?'), mk('p', NT && NT.site ? 'Diga seu preço e o Dropou avisa quando chegar.' : 'Diga seu preço. Quando chegar, ele aparece no início do Dropou.', 'f'), f);
   if (v) al.append(mk('button', 'Tirar da lista', 'linkao', () => { delete G.olho[j.nome]; salvar(); $('folha').close(); pinta(); }));
   n.push(al); if (o.length) n.push(a('Mandar no WhatsApp', zap(`${j.nome} por R$ ${reais(o[0].preco)} ${LOJAS[o[0].loja].na} (-${o[0].desc}%).`), 'bot larga'));
   abre(j.nome, capa(j), 'titulo', ...n);
@@ -208,7 +208,7 @@ function telaLista() {
   if (NT) {
     if (!NT.site) n.push(caixa('Aviso no celular', 'Ainda não está ligado nesta versão.'));
     else if (NT.permissao === 'granted') n.push(caixa('Aviso de preço ligado', 'O celular confere os preços algumas vezes por dia, então o aviso pode atrasar.'));
-    else if (NT.permissao !== 'denied') n.push(caixa('Aviso no celular', 'O Catei avisa quando um jogo da sua lista chegar no preço.', mk('button', 'Ligar aviso', 'pri', () => NT.pedir().then(pinta))));
+    else if (NT.permissao !== 'denied') n.push(caixa('Aviso no celular', 'O Dropou avisa quando um jogo da sua lista chegar no preço.', mk('button', 'Ligar aviso', 'pri', () => NT.pedir().then(pinta))));
     const c = caixaNativa('avisoGratis', 'Aviso de jogo grátis', 'O celular avisa quando sair um jogo de graça.', 'O celular avisa quando sair um jogo de graça.'); if (c) n.push(c);
   }
   const cp = caixaPush(); if (cp) n.push(cp);
@@ -239,7 +239,7 @@ const pega = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
 // no app instalado: primeiro o site, e sem internet os preços que vieram junto
 (NT && NT.site ? pega(NT.site + '/dados.json').catch(() => pega('dados.json')) : pega('dados.json')).then(d => {
   D = d; D.eventos ||= []; $('carga').hidden = true; avisar();
-  $('rodape').textContent = `Preços de ${quando(d.atualizado, 1)}. Steam, Xbox, Nintendo e os jogos grátis da Epic são lidos direto das lojas. Os preços da PlayStation e as ofertas pagas da Epic vêm de reportagens, com link em cada uma.${Object.keys(AFILIADO).length ? ' Alguns links pagam comissão ao Catei, sem mudar o seu preço.' : ''}`; pinta();
+  $('rodape').textContent = `Preços de ${quando(d.atualizado, 1)}. Steam, Xbox, Nintendo e os jogos grátis da Epic são lidos direto das lojas. Os preços da PlayStation e as ofertas pagas da Epic vêm de reportagens, com link em cada uma.${Object.keys(AFILIADO).length ? ' Alguns links pagam comissão ao Dropou, sem mudar o seu preço.' : ''}`; pinta();
 }).catch(e => { console.error(e); $('carga').textContent = 'Não consegui carregar as ofertas. Recarregue a página.'; });
 if (NT) NT.pronto.then(pinta);
 if (!NT && 'serviceWorker' in navigator && self === top && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(preparaPush).catch(e => console.warn(e));

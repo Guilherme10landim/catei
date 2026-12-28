@@ -101,9 +101,9 @@ const eventos = base.eventos.filter(e => new Date(e.fim || e.ini) > AGORA);
 const ESC = t => t.replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), ics = d => new Date(d).toISOString().replace(/[-:]|\.\d+/g, '');
 const pasta = new URL('../agenda/', aqui); await rm(pasta, { recursive: true, force: true }); await mkdir(pasta);
 const NOMES = { steam: 'Steam', epic: 'Epic', ps: 'PlayStation', xbox: 'Xbox', nintendo: 'Nintendo' };
-const futuros = [...eventos.filter(e => new Date(e.ini) > AGORA).map(e => ({ id: e.id, nome: e.nome, ini: e.ini, texto: e.texto })), ...gratis.filter(g => new Date(g.ini) > AGORA).map(g => ({ id: g.id, nome: g.nome + (g.plano ? ` no ${g.plano}` : ` de graça na ${NOMES[g.loja]}`), ini: g.ini, texto: 'Abra o Catei pra pegar.' }))];
+const futuros = [...eventos.filter(e => new Date(e.ini) > AGORA).map(e => ({ id: e.id, nome: e.nome, ini: e.ini, texto: e.texto })), ...gratis.filter(g => new Date(g.ini) > AGORA).map(g => ({ id: g.id, nome: g.nome + (g.plano ? ` no ${g.plano}` : ` de graça na ${NOMES[g.loja]}`), ini: g.ini, texto: 'Abra o Dropou pra pegar.' }))];
 for (const e of futuros) if (/^[\w-]+$/.test(e.id)) {
-  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Catei//PT-BR', 'BEGIN:VEVENT', `UID:${e.id}@catei`, `DTSTAMP:${ics(AGORA)}`, `DTSTART:${ics(e.ini)}`, 'DURATION:PT30M', `SUMMARY:${ESC(e.nome)}`, `DESCRIPTION:${ESC(e.texto)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ESC(e.nome)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+  const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dropou//PT-BR', 'BEGIN:VEVENT', `UID:${e.id}@dropou`, `DTSTAMP:${ics(AGORA)}`, `DTSTART:${ics(e.ini)}`, 'DURATION:PT30M', `SUMMARY:${ESC(e.nome)}`, `DESCRIPTION:${ESC(e.texto)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ESC(e.nome)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
   await writeFile(new URL(e.id + '.ics', pasta), linhas.map(l => { const p = []; let a = ''; for (const c of l) { if (Buffer.byteLength(a + c) > 73) { p.push(a); a = ' '; } a += c; } return [...p, a].join('\r\n'); }).join('\r\n') + '\r\n');
 }
 await writeFile(new URL('../dados.json', aqui), JSON.stringify({ atualizado: new Date().toISOString(), gratis, eventos, jogos: lista, lancamentos: base.lancamentos }, null, 0).replace(/\{"nome"/g, '\n{"nome"'));

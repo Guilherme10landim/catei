@@ -1,4 +1,4 @@
-name: Atualizar e publicar o Catei
+name: Atualizar e publicar o Dropou
 on:
   push:
     branches: [main]

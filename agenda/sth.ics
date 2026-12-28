@@ -1,13 +1,13 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Catei//PT-BR
+PRODID:-//Dropou//PT-BR
 BEGIN:VEVENT
-UID:sth@catei
+UID:sth@dropou
 DTSTAMP:20261228T025656Z
 DTSTART:20270115T030000Z
 DURATION:PT30M
 SUMMARY:Stranger Than Heaven no Game Pass Ultimate e PC
-DESCRIPTION:Abra o Catei pra pegar.
+DESCRIPTION:Abra o Dropou pra pegar.
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stranger Than Heaven no Game Pass Ultimate e PC

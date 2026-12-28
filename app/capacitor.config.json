@@ -1,11 +1,11 @@
 {
-  "appId": "br.com.catei.app",
-  "appName": "Catei",
+  "appId": "br.app.dropou",
+  "appName": "Dropou",
   "webDir": "www",
   "backgroundColor": "#ffffff",
   "plugins": {
     "BackgroundRunner": {
-      "label": "br.com.catei.app.precos",
+      "label": "br.app.dropou.precos",
       "src": "aviso.js",
       "event": "verPrecos",
       "repeat": true,

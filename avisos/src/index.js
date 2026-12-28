@@ -65,7 +65,7 @@ export default {
     const u = new URL(req.url), casa = new URL(env.SITE).origin, cab = { 'access-control-allow-origin': casa, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' };
     const diz = (o, status = 200) => Response.json(o, { status, headers: cab });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cab });
-    if (req.method === 'GET' && u.pathname === '/') return new Response('O servidor de avisos do Catei está funcionando.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (req.method === 'GET' && u.pathname === '/') return new Response('O servidor de avisos do Dropou está funcionando.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (req.method === 'GET' && u.pathname === '/chave') { await tabelas(env.DB); return diz({ chave: (await chaves(env.DB)).publica }); }
     if (req.method !== 'POST' || !['/entrar', '/sair'].includes(u.pathname)) return diz({ erro: 'não existe' }, 404);
     if (req.headers.get('origin') !== casa) return diz({ erro: 'origem' }, 403);

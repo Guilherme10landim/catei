@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Catei</string>
-    <string name="title_activity_main">Catei</string>
-    <string name="package_name">br.com.catei.app</string>
-    <string name="custom_url_scheme">br.com.catei.app</string>
+    <string name="app_name">Dropou</string>
+    <string name="title_activity_main">Dropou</string>
+    <string name="package_name">br.app.dropou</string>
+    <string name="custom_url_scheme">br.app.dropou</string>
 </resources>
