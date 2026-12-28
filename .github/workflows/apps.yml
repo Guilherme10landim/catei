@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # troque aqui quando o site tiver endereço próprio
-  DROPOU_SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+  DROPOU_SITE: https://dropou.pages.dev
 jobs:
   android:
     runs-on: ubuntu-latest

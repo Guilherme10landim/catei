@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 const { Miniflare, Response, convertV4MiniflareOptions } = createRequire(createRequire(import.meta.url).resolve('wrangler/package.json'))('miniflare');
 const ok = (n, b) => { console.log(b ? 'ok   ' : 'FALHA', n); if (!b) process.exitCode = 1; };
-const H = 36e5, t0 = Date.now(), iso = d => new Date(t0 + d).toISOString(), casa = 'https://guilherme10landim.github.io';
+const H = 36e5, t0 = Date.now(), iso = d => new Date(t0 + d).toISOString(), casa = 'https://dropou.pages.dev';
 let gratis = [{ id: 'a', nome: 'Jogo A', ini: iso(-H), fim: iso(9 * H) }], pedidos = [], status = {};
 const codigo = readFileSync(new URL('src/index.js', import.meta.url), 'utf8');
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: [{ type: 'ESModule', path: 'index.js', contents: codigo.replace('async fetch(req, env) {', "async fetch(req, env) { if (new URL(req.url).pathname === '/_rodada') { await rodada(env, +new URL(req.url).searchParams.get('h')); return new Response('ok'); }") }],
-  compatibilityDate: '2026-10-01', d1Databases: { DB: 'x' }, bindings: { SITE: casa + '/catei/' },
+  compatibilityDate: '2026-10-01', d1Databases: { DB: 'x' }, bindings: { SITE: casa + '/' },
   outboundService: r => { if (r.url.includes('gratis.json')) return Response.json(gratis); pedidos.push({ url: r.url, h: Object.fromEntries(r.headers) }); return new Response(null, { status: status[r.url] || 201 }); },
 }));
 const post = (p, b, origin = casa) => mf.dispatchFetch('http://x' + p, { method: 'POST', headers: { origin }, body: JSON.stringify(b) });

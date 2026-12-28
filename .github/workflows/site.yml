@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 24
       # parte dos preços que já estão no site; na primeira vez usa os do repositório
-      - run: curl -fsS --max-time 30 -o anterior.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/dados.json" && node -e "if (!JSON.parse(require('fs').readFileSync('anterior.json')).jogos.some(j => j.img)) process.exit(1)" && mv anterior.json dados.json || echo 'sem versão anterior'
+      - run: curl -fsS --max-time 30 -o anterior.json "https://dropou.pages.dev/dados.json" && node -e "if (!JSON.parse(require('fs').readFileSync('anterior.json')).jogos.some(j => j.img)) process.exit(1)" && mv anterior.json dados.json || echo 'sem versão anterior'
       # se nenhuma loja responder, para aqui e o site fica com os preços da rodada anterior
       - run: node coletor/coletar.mjs
       - run: |
@@ -38,13 +38,16 @@ jobs:
           cp -r _site /tmp/ramo && cd /tmp/ramo && git init -qb site && git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Site de $(date -u +%FT%RZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site
+      # o endereço antigo só leva para o novo; os preços continuam lá para o app de teste antigo
+      - run: cp antigo.html _site/index.html && rm _site/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: pages
         uses: actions/deploy-pages@v4
       - name: Conferir o site no ar
         run: |
-          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors -D cab.txt -o no-ar.json "${{ steps.pages.outputs.page_url }}dados.json"
+          for i in $(seq 18); do curl -fsS -D cab.txt -o no-ar.json "https://dropou.pages.dev/dados.json?t=$i" && cmp -s no-ar.json dados.json && break; sleep 10; done
           grep -i "^access-control-allow-origin" cab.txt
           cmp no-ar.json dados.json || echo "::warning::o site ainda mostra a versão anterior"
-          for f in "" app.js estilo.css fontes/gabarito-latin-wght-normal.woff2; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "${{ steps.pages.outputs.page_url }}$f"; done
+          for f in "" app.js estilo.css gratis.json sw.js fontes/gabarito-latin-wght-normal.woff2; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "https://dropou.pages.dev/$f"; done
+          curl -fsS "${{ steps.pages.outputs.page_url }}" | grep -c dropou.pages.dev

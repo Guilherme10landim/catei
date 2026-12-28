@@ -11,7 +11,7 @@ Antes de cobrar ou ganhar comissão, conferir os termos de cada loja sobre leitu
 Falta: preço da PlayStation automático, notificação no celular, publicação nas lojas de apps.
 
 ## Site com atualização própria
-`.github/workflows/site.yml` lê as lojas quatro vezes por dia e publica no GitHub Pages, sem depender do Claude. No ar desde 27/12/2026 em https://guilherme10landim.github.io/catei/. Precisa de: repositório público com esta pasta na raiz, e Settings > Pages > Source: GitHub Actions. Em repositório público parado por 60 dias o GitHub desliga o agendamento. O GitHub Pages não é feito para negócio online: ao começar a ganhar dinheiro, mudar de hospedagem.
+`.github/workflows/site.yml` lê as lojas quatro vezes por dia e grava o site pronto no ramo `site`, que a Cloudflare Pages (projeto `dropou`) publica em https://dropou.pages.dev, sem depender do Claude. O endereço antigo, no GitHub Pages, só leva para o novo (`antigo.html`). Precisa de: repositório público com esta pasta na raiz, e Settings > Pages > Source: GitHub Actions. Em repositório público parado por 60 dias o GitHub desliga o agendamento. O GitHub Pages não é feito para negócio online: ao começar a ganhar dinheiro, mudar de hospedagem.
 
 ## App de Android e iPhone
 `app/` empacota o mesmo site com Capacitor e soma o aviso de preço no celular (`app/aviso.js`, que roda com o app fechado e só lê `dados.json`). `DROPOU_SITE=https://endereco npm run preparar` monta tudo. `.github/workflows/apps.yml` gera o APK de teste e confere se o iPhone compila. O Capacitor 9 pede Node 24.

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>O Dropou mudou de endereço</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://dropou.pages.dev/">
+<body style="font:18px/1.5 system-ui;padding:32px">
+<p>O Dropou agora fica em <a href="https://dropou.pages.dev/">dropou.pages.dev</a>.</p>
+<script>
+// solta o endereço antigo do navegador antes de ir para o novo, para o aviso não chegar em dobro
+(async () => {
+  const ir = () => location.replace('https://dropou.pages.dev/' + location.hash);
+  setTimeout(ir, 1500);
+  try { for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope.includes('/catei/')) await r.unregister(); } catch (e) {}
+  ir();
+})();
+</script>
