@@ -1,0 +1,7 @@
+/*.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/agenda/*
+  Content-Type: text/calendar; charset=utf-8
