@@ -3,45 +3,50 @@
 <head>
 <meta charset="utf-8">
 <title>Catei</title>
-<meta name="claude:search" content="Catei é um radar de jogos grátis e promoções em português, com preço em reais na Steam, Epic, PlayStation, Xbox e Nintendo. A pessoa escolhe as lojas dela, vê o que está grátis agora, compara o preço do mesmo jogo entre lojas, marca jogos para ficar de olho com preço alvo e vê os próximos lançamentos. Visual de encarte de oferta, vermelho e amarelo.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Jogo grátis e promoção na Steam, Epic, PlayStation, Xbox e Nintendo, tudo em reais.">
+<meta name="claude:search" content="Catei é um radar de jogos grátis e promoções em português, com preço em reais na Steam, Epic, PlayStation, Xbox e Nintendo. Mostra o jogo grátis do dia com a capa, as promoções com comparação de preço entre lojas, o calendário das próximas promoções e uma lista de jogos com preço desejado. Visual limpo de aplicativo, com capas grandes e botões amarelos.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Jogos grátis e promoções da Steam, Epic, PlayStation, Xbox e Nintendo, tudo em reais.">
 <meta name="link-do-app" content="">
-<meta name="theme-color" content="#ff3d1f">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Catei">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><div class="cx">
-  <div id="topo"><h1>Catei</h1><p>Jogo grátis e promoção, tudo em reais</p></div>
-  <div id="lojas" role="group" aria-label="Suas lojas"></div>
-</div></header>
+<header>
+  <a id="marca" href="#inicio"><img src="icone-192.png" alt="" width="32" height="32">Catei</a>
+  <button id="plataformas" type="button" aria-haspopup="dialog"></button>
+</header>
 
-<nav aria-label="Telas"><div class="cx">
-  <button data-t="gratis">Grátis</button><button data-t="ofertas">Ofertas</button><button data-t="olho">De olho</button><button data-t="novos">Em breve</button>
-</div></nav>
-
-<main class="cx">
+<main>
   <p id="carga" role="status">Buscando as ofertas…</p>
-  <section id="t-gratis" hidden></section>
+  <section id="t-inicio" hidden></section>
   <section id="t-ofertas" hidden>
+    <h1>Promoções</h1>
+    <input id="busca" type="search" autocomplete="off" placeholder="Procurar um jogo" aria-label="Procurar um jogo">
     <div id="filtros">
-      <input id="busca" type="search" autocomplete="off" placeholder="Procurar um jogo" aria-label="Procurar um jogo">
-      <select id="ordem" aria-label="Ordenar por"><option value="pop">Mais procurados</option><option value="desc">Maior desconto</option><option value="preco">Menor preço</option><option value="lojas">Em mais lojas</option><option value="nome">Nome</option></select>
-      <div id="ate" role="group" aria-label="Preço máximo"></div>
+      <div id="ate" class="fila" role="group" aria-label="Preço máximo"></div>
+      <select id="ordem" aria-label="Ordenar por"><option value="pop">Mais procurados</option><option value="desc">Maior desconto</option><option value="preco">Menor preço</option><option value="fim">Acabando primeiro</option><option value="nome">De A a Z</option></select>
     </div>
     <p id="conta" aria-live="polite"></p>
-    <div id="grade"></div>
-    <button id="mais" class="am" hidden></button>
+    <div id="grade" class="grade"></div>
+    <button id="mais" type="button" hidden></button>
   </section>
-  <section id="t-olho" hidden></section>
-  <section id="t-novos" hidden></section>
+  <section id="t-agenda" hidden></section>
+  <section id="t-lista" hidden></section>
+  <footer><p id="rodape"></p><p>O Catei não vende jogos e não é ligado às lojas. O preço que vale é o da loja, na hora da compra. As capas são das editoras e carregam direto das lojas. Suas escolhas ficam só neste aparelho, sem cadastro.</p></footer>
 </main>
 
-<footer><div class="cx"><p id="rodape"></p><p>O Catei não vende jogos e não é ligado às lojas. O preço que vale é o da loja, na hora da compra. Suas lojas e sua lista ficam só neste aparelho. O app não pede cadastro nem rastreia você.</p></div></footer>
+<nav aria-label="Telas">
+  <a href="#inicio"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Início</a>
+  <a href="#ofertas"><svg viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>Promoções</a>
+  <a href="#agenda"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/></svg>Vem aí</a>
+  <a href="#lista"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4.200 4.200 0 0 1 8-1.600A4.200 4.200 0 0 1 20 9c0 6-8 11-8 11z"/></svg>Minha lista<b id="qt" hidden></b></a>
+</nav>
 
-<dialog id="ficha" aria-labelledby="f-nome"><div id="f-corpo"></div></dialog>
+<dialog id="folha" aria-labelledby="f-nome"><div id="f-corpo"></div></dialog>
 <script src="app.js"></script>
 </body>
 </html>

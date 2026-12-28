@@ -17,12 +17,15 @@ function novidades(d, e, avisados, agora) {
   }
   if (e.avisoGratis) for (const g of d.gratis)
     if (minha(g.loja) && !g.plano && +new Date(g.ini) <= agora && (!g.fim || +new Date(g.fim) > agora)) s.push({ k: 'g|' + g.id, title: `${g.nome} de graça`, body: `Na ${LOJA[g.loja]}, por tempo limitado.` });
+  // promoção que começou nas últimas 48 horas
+  if (e.avisoAgenda) for (const v of d.eventos || [])
+    if (minha(v.loja) && !v.previsto && +new Date(v.ini) <= agora && agora - new Date(v.ini) < 2 * 864e5 && (!v.fim || +new Date(v.fim) > agora)) s.push({ k: 'e|' + v.id, title: `Começou: ${v.nome}`, body: v.texto });
   return s.filter(x => !avisados[x.k]);
 }
 
 addEventListener('guardar', (resolve, reject, a) => {
   try {
-    gravar('estado', { site: a.site, lojas: a.lojas, olho: a.olho, avisoGratis: a.avisoGratis });
+    gravar('estado', { site: a.site, lojas: a.lojas, olho: a.olho, avisoGratis: a.avisoGratis, avisoAgenda: a.avisoAgenda });
     const v = ler('avisados'), t = Date.now(); (a.vistos || []).forEach(k => { v[k] = t; }); gravar('avisados', v);
     resolve();
   } catch (e) { reject(e); }
@@ -31,7 +34,7 @@ addEventListener('guardar', (resolve, reject, a) => {
 addEventListener('verPrecos', async (resolve, reject) => {
   try {
     const e = ler('estado');
-    if (!e.site || !(e.avisoGratis || Object.keys(e.olho || {}).length)) return resolve();
+    if (!e.site || !(e.avisoGratis || e.avisoAgenda || Object.keys(e.olho || {}).length)) return resolve();
     const r = await fetch(e.site + '/dados.json'); if (!r.ok) throw new Error('site respondeu ' + r.status);
     const d = await r.json(), t = Date.now(), v = ler('avisados');
     for (const k in v) if (t - v[k] > 30 * 864e5) delete v[k];

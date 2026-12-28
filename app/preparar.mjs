@@ -11,7 +11,6 @@ for (const f of ['estilo.css', 'app.js', 'dados.json', 'icone-192.png', 'fontes'
 cpSync('aviso.js', 'www/aviso.js');
 const troca = (t, a, b) => { if (!t.includes(a)) throw new Error('index.html mudou, não achei: ' + a); return t.replace(a, b); };
 let h = readFileSync('../index.html', 'utf8').replace(/<meta name="(claude:search|link-do-app)"[^>]*>\n/g, '').replace(/<link rel="manifest"[^>]*>\n/, '');
-h = troca(h, 'width=device-width,initial-scale=1', 'width=device-width,initial-scale=1,viewport-fit=cover');
 h = troca(h, '<script src="app.js"></script>', '<script src="nativo.js"></script>\n<script src="app.js"></script>');
 h = troca(h, '</head>', `<meta name="catei-site" content="${site}">\n<meta name="link-do-app" content="">\n</head>`);
 writeFileSync('www/index.html', h);

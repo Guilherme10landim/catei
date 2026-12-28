@@ -11,9 +11,12 @@ Antes de cobrar ou ganhar comissão, conferir os termos de cada loja sobre leitu
 Falta: preço da PlayStation automático, notificação no celular, publicação nas lojas de apps.
 
 ## Site com atualização própria
-`.github/workflows/site.yml` lê as lojas quatro vezes por dia e publica no GitHub Pages, sem depender do Claude. Ainda não foi executado. Precisa de: repositório público com esta pasta na raiz, e Settings > Pages > Source: GitHub Actions. Em repositório público parado por 60 dias o GitHub desliga o agendamento. O GitHub Pages não é feito para negócio online: ao começar a ganhar dinheiro, mudar de hospedagem.
+`.github/workflows/site.yml` lê as lojas quatro vezes por dia e publica no GitHub Pages, sem depender do Claude. No ar desde 27/12/2026 em https://guilherme10landim.github.io/catei/. Precisa de: repositório público com esta pasta na raiz, e Settings > Pages > Source: GitHub Actions. Em repositório público parado por 60 dias o GitHub desliga o agendamento. O GitHub Pages não é feito para negócio online: ao começar a ganhar dinheiro, mudar de hospedagem.
 
 ## App de Android e iPhone
-`app/` empacota o mesmo site com Capacitor e soma o aviso de preço no celular (`app/aviso.js`, que roda com o app fechado e só lê `dados.json`). `CATEI_SITE=https://endereco npm run preparar` monta tudo. `.github/workflows/apps.yml` gera o APK de teste e confere se o iPhone compila; ainda não foi executado.
-Testado: a lógica do aviso em Node e as telas no navegador, com a ponte do celular simulada. Não testado: compilação, aparelho real.
+`app/` empacota o mesmo site com Capacitor e soma o aviso de preço no celular (`app/aviso.js`, que roda com o app fechado e só lê `dados.json`). `CATEI_SITE=https://endereco npm run preparar` monta tudo. `.github/workflows/apps.yml` gera o APK de teste e confere se o iPhone compila. O Capacitor 9 pede Node 24.
+Testado: a lógica do aviso em Node e as telas no navegador, com a ponte do celular simulada. O Android compila. Não testado: aparelho real.
 Antes da loja: confirmar o nome e trocar `br.com.catei.app` se preciso (não muda depois de publicar), assinatura, política de privacidade, manifesto de privacidade da Apple (PrivacyInfo.xcprivacy).
+
+## Próximas promoções
+`coletor/base.json`, em `eventos`: datas com fonte (as da Steam vêm da página oficial da Valve). O coletor gera `agenda/<id>.ics`, que é o lembrete de quem usa o site. As capas (`img`) vêm das lojas e não ficam guardadas aqui.

@@ -26,12 +26,12 @@ jobs:
         with:
           node-version: 24
       # parte dos preços que já estão no site; na primeira vez usa os do repositório
-      - run: curl -fsS --max-time 30 -o anterior.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/dados.json" && node -e "JSON.parse(require('fs').readFileSync('anterior.json'))" && mv anterior.json dados.json || echo 'sem versão anterior'
+      - run: curl -fsS --max-time 30 -o anterior.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/dados.json" && node -e "if (!JSON.parse(require('fs').readFileSync('anterior.json')).jogos.some(j => j.img)) process.exit(1)" && mv anterior.json dados.json || echo 'sem versão anterior'
       # se nenhuma loja responder, para aqui e o site fica com os preços da rodada anterior
       - run: node coletor/coletar.mjs
       - run: |
           mkdir _site
-          cp -r index.html estilo.css app.js dados.json sw.js manifest.webmanifest icone-192.png icone-512.png fontes _site/
+          cp -r index.html estilo.css app.js dados.json sw.js manifest.webmanifest icone-192.png icone-512.png fontes agenda _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: pages
