@@ -2,7 +2,7 @@
   "appId": "br.com.catei.app",
   "appName": "Catei",
   "webDir": "www",
-  "backgroundColor": "#ff3d1f",
+  "backgroundColor": "#ffffff",
   "plugins": {
     "BackgroundRunner": {
       "label": "br.com.catei.app.precos",

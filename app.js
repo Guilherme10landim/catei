@@ -7,7 +7,8 @@ const LOJAS = {
   xbox: { nome: 'Xbox', na: 'no Xbox', busca: q => 'https://www.xbox.com/pt-BR/search/results/games?q=' + q, gratis: 'https://www.xbox.com/pt-BR/xbox-game-pass/games' },
   nintendo: { nome: 'Nintendo', na: 'na Nintendo', busca: q => 'https://www.nintendo.com/pt-br/search/#q=' + q },
 };
-const PLAT = { pc: ['PC', ['steam', 'epic'], 'Steam e Epic'], ps: ['PlayStation', ['ps'], 'PS4 e PS5'], xbox: ['Xbox', ['xbox'], 'Xbox One e Series'], nintendo: ['Nintendo', ['nintendo'], 'Switch e Switch 2'] };
+const PLAT = { pc: ['PC', ['steam', 'epic']], ps: ['PlayStation', ['ps']], xbox: ['Xbox', ['xbox']], nintendo: ['Nintendo', ['nintendo']] };
+const CORACAO = 'M12 20S4 15 4 9a4.200 4.200 0 0 1 8-1.600A4.200 4.200 0 0 1 20 9c0 6-8 11-8 11z', SINO = 'M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21.500h4', XIS = 'M6 6l12 12M18 6L6 18';
 // Quando um programa de afiliados aprovar o app, coloque aqui a função que troca o link da loja pelo link com o seu código.
 // Ex.: AFILIADO.steam = url => 'https://…' + encodeURIComponent(url). O aviso de comissão aparece sozinho.
 const AFILIADO = {};
@@ -15,10 +16,10 @@ const link = (loja, nome, url) => { const u = url && url.startsWith('https://') 
 
 // ---------- o que fica guardado no aparelho ----------
 const CH = 'catei1', NT = window.CateiNativo; // NT só existe no app instalado (pasta app/)
-let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, escolheu: false };
+let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, tema: 'light' };
 try { G = Object.assign(G, JSON.parse(localStorage.getItem(CH)) || {}); } catch (e) {}
 const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(G)); } catch (e) {} avisar(); };
-let D = null, tela = 'inicio', vis = 40;
+let D = null, tela = 'inicio', vis = 40, corte = 0;
 
 // ---------- ajudas ----------
 const reais = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -33,6 +34,7 @@ const sem = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(
 const valida = o => (o.fim ? +new Date(o.fim) : +new Date(o.visto + 'T03:00Z') + 3 * 864e5) > agora();
 const ofertas = j => j.ofertas.filter(o => valida(o) && minha(o.loja)).sort((a, b) => a.preco - b.preco);
 function mk(tag, txt, cls, fn) { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; if (fn) e.onclick = fn; return e; }
+const icone = d => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); v.append(p); return v; };
 const div = (cls, ...n) => { const e = mk('div', null, cls); e.append(...n.filter(x => x != null)); return e; };
 function a(txt, url, cls = 'bot') { const e = mk('a', txt, cls); e.href = url; if (url[0] !== '#') { e.target = '_blank'; e.rel = 'noopener'; } return e; }
 function capa(j, ...extra) {
@@ -63,99 +65,102 @@ function caixaNativa(chave, titulo, desligado, ligado) {
 }
 // no site o lembrete é um evento de calendário com alarme, que funciona até no iPhone
 const temAgenda = !NT && !/claude/.test(location.hostname) && self === top;
-const lembrar = id => { if (!temAgenda || !/^[\w-]+$/.test(id)) return null; const l = a('Me lembrar', `agenda/${id}.ics`); l.setAttribute('aria-label', 'Me lembrar no calendário do celular'); return l; };
+const lembrar = (id, curto) => { if (!temAgenda || !/^[\w-]+$/.test(id)) return null; const l = a(curto ? null : 'Me lembrar', `agenda/${id}.ics`, 'bot leve' + (curto ? ' sino' : '')); if (curto) l.append(icone(SINO)); l.setAttribute('aria-label', 'Me lembrar no calendário do celular'); return l; };
 
 // ---------- início ----------
 const urlGratis = g => LOJAS[g.loja].gratis || link(g.loja, g.nome);
 const abertos = () => D.gratis.filter(x => minha(x.loja) && (!x.fim || new Date(x.fim) > agora()));
-function peguei(g) { const c = !!G.catados[g.id], b = mk('button', c ? 'Peguei!' : 'Já peguei', '', () => { if (c) delete G.catados[g.id]; else G.catados[g.id] = 1; salvar(); pinta(); }); b.setAttribute('aria-pressed', c); return b; }
-function linha(j, sub, ...n) { const e = div('item', capa(j), div('', mk('h3', j.nome), mk('p', sub))); const b = n.filter(Boolean); if (b.length) e.append(div('fim', ...b)); return e; }
+function peguei(g) { const c = !!G.catados[g.id], b = mk('button', c ? 'Peguei!' : 'Já peguei', 'peguei', () => { if (c) delete G.catados[g.id]; else G.catados[g.id] = 1; salvar(); pinta(); }); b.setAttribute('aria-pressed', c); return b; }
+function linha(j, sub, ...n) { const t = div('', mk('h3', j.nome), mk('p', sub)), b = n.filter(Boolean); if (b.length) t.append(div('fim', ...b)); return div('item', capa(j), t); }
+const acaba = d => { const m = Math.max(1, Math.round((new Date(d) - agora()) / 6e4)), h = Math.floor(m / 60); return h >= 48 ? `Grátis por mais ${Math.floor(h / 24)} dias` : h ? `Grátis por mais ${h}h${m % 60 ? ` ${m % 60}min` : ''}` : `Grátis por mais ${m} min`; };
+const media = g => /epicgames\.com\//.test(g.img || '') && !g.img.includes('?') ? { ...g, img: g.img + '?resize=1&w=1280&h=720&quality=medium' } : g;
 function telaInicio() {
-  const n = [], g = abertos(), ja = g.filter(x => new Date(x.ini) <= agora()), dep = g.filter(x => new Date(x.ini) > agora() && !x.plano).sort((x, y) => new Date(x.ini) - new Date(y.ini)), livre = ja.filter(x => !x.plano), plano = ja.filter(x => x.plano);
-  if (!G.escolheu) n.push(perguntaPlataforma(false));
-  const h = livre[0], p = dep[0];
+  const n = [], g = abertos(), ja = g.filter(x => new Date(x.ini) <= agora()), dep = g.filter(x => new Date(x.ini) > agora() && !x.plano).sort((x, y) => new Date(x.ini) - new Date(y.ini)), livre = ja.filter(x => !x.plano), plano = ja.filter(x => x.plano), h = livre[0], p = dep[0];
   if (h) {
-    const s = mk('div'); s.id = 'hoje'; const t = div('txt', mk('h1', h.nome), mk('p', `De graça ${LOJAS[h.loja].na} até ${quando(h.fim, h.hora)}. Pegou, é seu pra sempre.`));
-    const b = a('Pegar de graça', urlGratis(h), 'bot pri'); t.append(div('acoes', b, peguei(h)));
-    if (p) t.append(proximo(p)); s.append(capa(h, mk('div', 'GRÁTIS HOJE', 'selo')), t); n.push(s);
-  } else { n.push(div('vazio', mk('h2', 'Nenhum jogo grátis agora'), mk('p', minha('epic') ? 'A Epic costuma soltar um novo às 13h.' : 'O jogo grátis do dia sai na Epic, no PC. Marque PC nas suas plataformas pra ver.', 'f'))); if (p) n.push(proximo(p)); }
+    const s = mk('div'), c = mk('div'), f = media(h), r = mk('span', acaba(h.fim)); s.id = 'hoje'; c.id = 'clima'; r.id = 'relogio'; r.dataset.fim = h.fim; if (/^https:/.test(f.img || '')) { const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); i.src = f.img; c.append(i); }
+    const tg = mk('span', null, 'tag'); tg.append(r); const t = div('txt', tg, mk('h1', h.nome), mk('p', `De graça ${LOJAS[h.loja].na}. Pegou, é seu pra sempre.`), div('acoes', a('Pegar de graça', urlGratis(h), 'bot pri'), peguei(h)));
+    if (p) t.append(proximo(p)); s.append(c, capa(f), t); n.push(s);
+  } else { n.push(div('vazio', mk('h1', 'Nenhum jogo grátis agora'), mk('p', minha('epic') ? 'A Epic costuma soltar um novo às 13h.' : 'O jogo grátis do dia sai na Epic, no PC.', 'f'))); if (p) n.push(proximo(p)); }
+  const on = div('', mk('h3', 'Onde você joga?'), chipsPlat()); on.id = 'onde'; n.push(on);
   livre.slice(1).forEach(x => n.push(linha(x, `De graça ${LOJAS[x.loja].na} até ${quando(x.fim, x.hora)}`, a('Pegar', urlGratis(x), 'bot pri'), peguei(x))));
 
-  const c = Object.keys(G.olho).map(nome => { const j = D.jogos.find(x => x.nome === nome), o = j && ofertas(j)[0]; return o && o.preco <= G.olho[nome] ? j : null; }).filter(Boolean);
-  if (c.length) n.push(bloco(...topo('Chegou no seu preço', null, ['Minha lista', '#lista']), grade(c.slice(0, 4))));
-  const l = D.jogos.filter(j => ofertas(j).length);
-  if (l.length) n.push(bloco(...topo('Promoções em alta', minha('steam') ? 'Os mais vendidos da Steam que estão com desconto.' : null, ['Ver todas', '#ofertas']), grade(l.slice(0, 8))));
-  const b10 = l.filter(j => ofertas(j)[0].preco <= 15 && ofertas(j)[0].desc >= 75).slice(0, 4);
-  if (b10.length === 4) n.push(bloco(...topo('Até R$ 15', null, null), grade(b10)));
-  const ev = futuros().slice(0, 3); if (ev.length) n.push(bloco(...topo('Vem aí', null, ['Ver calendário', '#agenda']), ...ev.map(itemAgenda)));
-  if (plano.length) n.push(bloco(...topo('Incluído na assinatura', 'Quem já paga o plano pega sem pagar mais nada.'), div('duas', ...plano.map(x => linha(x, `${x.plano}, até ${quando(x.fim)}`, peguei(x))))));
+  const l = D.jogos.filter(j => ofertas(j).length), o1 = j => ofertas(j)[0], secao = (t, x, min = 4) => { if (x.length >= min) n.push(bloco(...topo(t, null, ['Ver todas', '#ofertas']), trilho(x.slice(0, 12)))); };
+  const c = l.filter(j => G.olho[j.nome] && o1(j).preco <= G.olho[j.nome]); if (c.length) n.push(bloco(...topo('Chegou no seu preço', null, ['Minha lista', '#lista']), trilho(c)));
+  secao('Em alta', l, 1);
+  secao('Até R$ 15', l.filter(j => o1(j).preco <= 15 && o1(j).desc >= 70));
+  secao('Acabando logo', l.filter(j => o1(j).fim && new Date(o1(j).fim) - agora() < 5 * 864e5).sort((x, y) => new Date(o1(x).fim) - new Date(o1(y).fim)));
+  const ev = futuros().slice(0, 3); if (ev.length) n.push(bloco(...topo('Vem aí', null, ['Calendário', '#agenda']), ...ev.map(itemAgenda)));
+  if (plano.length) n.push(bloco(...topo('Já incluído na assinatura'), div('duas', ...plano.map(x => linha(x, `${x.plano}, até ${quando(x.fim)}`, peguei(x))))));
   $('t-inicio').replaceChildren(...n);
 }
-function proximo(p) { const e = div('', div('', mk('strong', /surpresa/i.test(p.nome) ? 'Próximo é surpresa' : 'Próximo: ' + p.nome), mk('p', 'Grátis ' + quando(p.ini, 1), 'f')), lembrar(p.id)); e.id = 'depois'; return e; }
+setInterval(() => { const r = $('relogio'); if (!r) return; if (new Date(r.dataset.fim) <= agora()) pinta(); else r.textContent = acaba(r.dataset.fim); }, 3e4);
+function proximo(p) { const e = div('', div('', mk('h3', /surpresa/i.test(p.nome) ? 'O próximo é surpresa' : 'Próximo: ' + p.nome), mk('p', 'Grátis ' + quando(p.ini, 1), 'f')), lembrar(p.id)); e.id = 'depois'; return e; }
 
 // ---------- promoções ----------
 function cartao(j) {
-  const o = ofertas(j), m = o[0], b = mk('button', null, 'jogo', () => ficha(j)), p = preco(m); p.firstChild.after(mk('span', `-${m.desc}%`, 'desc'));
-  b.append(capa(j), mk('b', j.nome), p, mk('small', LOJAS[m.loja].nome + (o.length > 1 ? ` e mais ${o.length - 1} ${o.length === 2 ? 'loja' : 'lojas'}` : ''))); return b;
+  const o = ofertas(j), m = o[0], b = mk('button', null, '', () => ficha(j)), p = preco(m); p.firstChild.after(mk('span', `-${m.desc}%`, 'desc')); p.querySelector('s')?.remove();
+  b.append(capa(j), mk('b', j.nome), p, mk('small', LOJAS[m.loja].nome + (o.length > 1 ? ` e mais ${o.length - 1}` : '')));
+  const c = mk('button', null, 'cora', () => { if (G.olho[j.nome]) delete G.olho[j.nome]; else { G.olho[j.nome] = Math.round(m.preco * 100 - 1) / 100; if (NT && NT.site && NT.permissao === 'prompt') NT.pedir(); } salvar(); c.setAttribute('aria-pressed', !!G.olho[j.nome]); conta(); });
+  c.append(icone(CORACAO)); c.setAttribute('aria-label', 'Guardar ' + j.nome); c.setAttribute('aria-pressed', !!G.olho[j.nome]); return div('jogo', b, c);
 }
-const grade = l => div('grade', ...l.map(cartao));
+const grade = l => div('grade', ...l.map(cartao)), trilho = l => div('trilho', ...l.map(cartao));
 function telaOfertas() {
-  const q = sem($('busca').value.trim()), l = D.jogos.filter(j => ofertas(j).length && (!q || sem(j.nome).includes(q)) && (!G.ate || ofertas(j)[0].preco <= G.ate)), f = j => +new Date(ofertas(j)[0].fim || 8e15);
+  const q = sem($('busca').value.trim()), l = D.jogos.filter(j => ofertas(j).length && (!q || sem(j.nome).includes(q)) && (!G.ate || ofertas(j)[0].preco <= G.ate) && ofertas(j)[0].desc >= corte), f = j => +new Date(ofertas(j)[0].fim || 8e15);
   const c = { desc: (x, y) => ofertas(y)[0].desc - ofertas(x)[0].desc || ofertas(x)[0].preco - ofertas(y)[0].preco, preco: (x, y) => ofertas(x)[0].preco - ofertas(y)[0].preco, fim: (x, y) => f(x) - f(y), nome: (x, y) => x.nome.localeCompare(y.nome, 'pt-BR') }[G.ordem];
-  if (c) l.sort(c); $('conta').textContent = l.length ? `${l.length} ${l.length === 1 ? 'jogo' : 'jogos'} com desconto` : q ? 'Não achei esse jogo entre as promoções de agora.' : 'Nada por aqui. Aumente o preço máximo ou marque mais plataformas.';
-  $('grade').replaceChildren(...l.slice(0, vis).map(cartao)); $('mais').hidden = l.length <= vis; $('mais').textContent = 'Mostrar mais';
-  $('ate').replaceChildren(...[[0, 'Todos'], [15, 'Até R$ 15'], [30, 'Até R$ 30'], [60, 'Até R$ 60'], [100, 'Até R$ 100']].map(([v, t]) => { const b = mk('button', t, '', () => { G.ate = v; vis = 40; salvar(); telaOfertas(); }); b.setAttribute('aria-pressed', G.ate === v); return b; }));
+  if (c) l.sort(c); $('conta').textContent = l.length ? `${l.length} ${l.length === 1 ? 'jogo' : 'jogos'} com desconto` : q ? 'Não está em promoção agora' : 'Nada com esses filtros';
+  $('grade').className = l.length ? 'grade' : ''; $('plat').replaceChildren(chipsPlat());
+  $('grade').replaceChildren(...l.length ? l.slice(0, vis).map(cartao) : [vazioBusca(q && $('busca').value.trim())]); $('mais').hidden = l.length <= vis; $('mais').textContent = 'Mostrar mais';
+  const chip = (t, on, f) => { const b = mk('button', t, '', () => { f(); vis = 40; salvar(); telaOfertas(); }); b.setAttribute('aria-pressed', on); return b; }, x = $('ate').scrollLeft;
+  $('ate').replaceChildren(...[15, 30, 60, 100].map(v => chip(`Até R$ ${v}`, G.ate === v, () => { G.ate = G.ate === v ? 0 : v; })), ...[50, 75, 90].map(v => chip(`${v}% ou mais`, corte === v, () => { corte = corte === v ? 0 : v; }))); $('ate').scrollLeft = x;
+}
+function vazioBusca(q) {
+  if (!q) return div('vazio', mk('p', 'Tire um filtro ou escolha mais plataformas.', 'f'), mk('button', 'Limpar filtros', 'pri', () => { G.ate = corte = 0; G.lojas = Object.keys(LOJAS); salvar(); pinta(); }));
+  return div('vazio', mk('h2', `Nada de "${q}" em promoção`), mk('p', 'Veja o preço normal direto na loja:', 'f'), div('nas', ...G.lojas.map(l => a(LOJAS[l].nome, LOJAS[l].busca(encodeURIComponent(q)), 'bot leve'))));
 }
 
 // ---------- folha de baixo: um jogo, ou as plataformas ----------
 function abre(nome, ...n) {
-  const x = mk('button', '×', 'fecha', () => $('folha').close()), h = mk('h2', nome); x.setAttribute('aria-label', 'Fechar'); h.id = 'f-nome';
+  const x = mk('button', null, 'fecha', () => $('folha').close()), h = mk('h2', nome); x.append(icone(XIS)); x.setAttribute('aria-label', 'Fechar'); h.id = 'f-nome';
   $('f-corpo').replaceChildren(x, ...n.map(e => e === 'titulo' ? h : e).filter(Boolean)); if (!$('folha').open) $('folha').showModal(); $('folha').scrollTop = 0;
 }
 $('folha').onclick = e => { if (e.target === $('folha')) $('folha').close(); };
 function ficha(j) {
   const o = ofertas(j), n = [];
   o.forEach((q, i) => {
-    const t = div('', mk('strong', LOJAS[q.loja].nome)); if (i === 0 && o.length > 1 && o[1].preco > q.preco) t.append(mk('span', 'Mais barato', 'barato')); t.append(preco(q));
-    const s = mk('small', [q.nota, `${q.desc}% de desconto`, q.fim && 'até ' + quando(q.fim)].filter(Boolean).join(', ') + '.'); if (!q.url) { s.append(' Preço visto em '); const l = a('reportagem', q.fonte, ''); s.append(l, ` de ${dia(q.visto + 'T12:00')}.`); }
-    t.append(s); n.push(div('lj', t, a('Comprar', link(q.loja, j.nome, q.url), i ? 'bot' : 'bot pri')));
+    const nm = mk('h3', LOJAS[q.loja].nome), t = div('', nm); if (i === 0 && o.length > 1 && o[1].preco > q.preco) nm.append(mk('span', 'Mais barato', 'desc')); t.append(preco(q));
+    const s = mk('small', [q.nota, q.de > q.preco ? `Você economiza R$ ${reais(q.de - q.preco)}` : `${q.desc}% de desconto`, q.fim && 'até ' + quando(q.fim)].filter(Boolean).join(', ') + '.'); if (!q.url) { s.append(' Preço visto em '); const l = a('reportagem', q.fonte, ''); s.append(l, ` de ${dia(q.visto + 'T12:00')}.`); }
+    t.append(s); n.push(div('lj', t, a('Ir pra loja', link(q.loja, j.nome, q.url), i ? 'bot leve' : 'bot pri')));
   });
   if (!o.length) n.push(mk('p', 'Sem promoção nas suas plataformas agora.', 'f'));
   const v = G.olho[j.nome], f = mk('form'), i = mk('input'), lb = mk('label', 'Quero pagar no máximo'), s = mk('button', v ? 'Mudar' : 'Guardar', 'pri'); i.id = 'alvo'; lb.htmlFor = 'alvo'; i.inputMode = 'decimal'; i.placeholder = 'R$ 50'; i.autocomplete = 'off'; if (v) i.value = 'R$ ' + reais(v); s.type = 'submit'; f.append(lb, i, s);
   f.onsubmit = e => { e.preventDefault(); const k = parseFloat(i.value.replace(/[^\d,.]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.')); if (!(k > 0)) { i.focus(); return; } G.olho[j.nome] = k; salvar(); $('folha').close(); pinta(); if (NT && NT.site && NT.permissao !== 'granted' && NT.permissao !== 'denied') NT.pedir().then(pinta); };
-  const al = div('alvo', mk('h3', v ? 'Está na sua lista' : 'Ainda tá caro?'), mk('p', NT && NT.site ? 'Diga seu preço e o Catei avisa quando chegar.' : 'Diga seu preço. Quando chegar, ele aparece no início do Catei.', 'f'), f);
+  const al = div('alvo', mk('h3', v ? 'Está na sua lista' : 'Quer pagar menos?'), mk('p', NT && NT.site ? 'Diga seu preço e o Catei avisa quando chegar.' : 'Diga seu preço. Quando chegar, ele aparece no início do Catei.', 'f'), f);
   if (v) al.append(mk('button', 'Tirar da lista', 'linkao', () => { delete G.olho[j.nome]; salvar(); $('folha').close(); pinta(); }));
   n.push(al); if (o.length) n.push(a('Mandar no WhatsApp', zap(`${j.nome} por R$ ${reais(o[0].preco)} ${LOJAS[o[0].loja].na} (-${o[0].desc}%).`), 'bot larga'));
   abre(j.nome, capa(j), 'titulo', ...n);
 }
-const ligada = k => PLAT[k][1].every(minha);
-function botoesPlat(depois) {
-  return div('pf', ...Object.entries(PLAT).map(([k, [t, ls, s]]) => { const b = mk('button', t, '', () => { const on = ligada(k), novo = on ? G.lojas.filter(x => !ls.includes(x)) : [...new Set([...G.lojas, ...ls])]; if (!novo.length) return; G.lojas = novo; salvar(); depois(); }); b.append(mk('small', s)); b.dataset.k = k; b.setAttribute('aria-pressed', ligada(k)); return b; }));
+const TODAS = Object.keys(LOJAS), ligada = k => PLAT[k][1].every(minha);
+function chipsPlat() {
+  const todas = TODAS.every(minha), e = div('fila'); e.setAttribute('role', 'group'); e.setAttribute('aria-label', 'Plataformas');
+  const chip = (t, k, on, f) => { const b = mk('button', t, '', () => { const x = e.scrollLeft; f(); if (!G.lojas.length) G.lojas = [...TODAS]; vis = 40; salvar(); pinta(); const v = document.querySelector(`#t-${tela} [data-k=${k}]`); if (v) { v.parentNode.scrollLeft = x; v.focus({ preventScroll: true }); } }); b.dataset.k = k; b.setAttribute('aria-pressed', on); return b; };
+  e.append(chip('Todas', 'todas', todas, () => { G.lojas = [...TODAS]; }), ...Object.entries(PLAT).map(([k, [t, ls]]) => chip(t, k, !todas && ligada(k), () => { G.lojas = todas ? [...ls] : ligada(k) ? G.lojas.filter(x => !ls.includes(x)) : [...G.lojas, ...ls]; }))); return e;
 }
-function perguntaPlataforma(naFolha) {
-  const refaz = () => { const k = document.activeElement?.dataset?.k; pinta(); if (naFolha) folhaPlat(); const b = k && document.querySelector((naFolha ? '#folha' : '#t-inicio') + ` [data-k=${k}]`); if (b) b.focus({ preventScroll: true }); };
-  const c = naFolha ? div('') : div('caixa', mk('h2', 'Onde você joga?'), mk('p', 'Desmarque o que você não tem, e o Catei mostra só o que serve pra você.', 'f'));
-  const ok = mk('button', 'Pronto', 'pri larga', () => { G.escolheu = true; salvar(); $('folha').close(); pinta(); scrollTo(0, 0); }); c.append(botoesPlat(refaz), ok); if (!naFolha) c.style.margin = '4px 0 24px'; return c;
-}
-const folhaPlat = () => abre('Onde você joga?', 'titulo', mk('p', 'Deixe marcado só o que você tem.', 'f'), perguntaPlataforma(true));
-$('plataformas').onclick = folhaPlat;
 
 // ---------- vem aí ----------
 const futuros = () => [...D.eventos.filter(e => minha(e.loja) && new Date(e.ini) > agora()), ...D.gratis.filter(g => minha(g.loja) && new Date(g.ini) > agora()).map(g => ({ ...g, tipo: g.plano ? 'assina' : 'gratis', nome: g.plano ? g.nome : `${g.nome} de graça`, texto: g.plano ? `Entra no ${g.plano}.` : `Fica grátis ${LOJAS[g.loja].na} às ${hora(g.ini)}.` }))].sort((x, y) => new Date(x.ini) - new Date(y.ini));
 function itemAgenda(e) {
   const d = new Date(e.ini), q = div('dia', mk('b', d.getDate()), d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''));
-  const t = div('', mk('h3', e.nome), mk('p', `${LOJAS[e.loja].nome}${e.previsto ? ', data prevista' : ''}. ${e.texto}${e.fim && e.tipo !== 'gratis' ? ` Vai até ${dia(e.fim)}.` : ''}`)); const l = lembrar(e.id); if (l) t.append(div('fim', l));
-  return div('item data', q, t);
+  const t = div('', mk('h3', e.nome), mk('p', `${e.tipo === 'gratis' ? '' : LOJAS[e.loja].nome}${e.previsto ? ', data prevista' : ''}${e.tipo === 'gratis' ? '' : '. '}${e.texto}${e.fim && e.tipo !== 'gratis' ? ` Vai até ${dia(e.fim)}.` : ''}`)); return div('data', q, t, lembrar(e.id, 1));
 }
 function telaAgenda() {
-  const n = [mk('h1', 'Vem aí'), mk('p', 'As lojas anunciam o dia da promoção, mas não contam antes quais jogos vão baixar. Aqui estão as datas que já dá pra marcar.', 'sub')], f = futuros(), g = f.find(e => e.tipo === 'grande');
-  if (g) { const d = faltam(g.ini), l = lembrar(g.id), c = div('grande', mk('div', d === 1 ? 'É amanhã' : d ? `Faltam ${d} dias` : 'É hoje', 'falta'), mk('h2', g.nome), mk('p', `Começa ${dia(g.ini)} às ${hora(g.ini)} e vai até ${dia(g.fim)}. ${g.texto}`)); if (l) c.append(l); n.push(c); }
+  const n = [mk('h1', 'Vem aí'), mk('p', 'As datas que as lojas já marcaram. Quais jogos vão baixar, elas só contam no dia.', 'sub'), chipsPlat()], f = futuros(), g = f.find(e => e.tipo === 'grande');
+  if (g) { const d = faltam(g.ini), l = lembrar(g.id), nu = mk('div', d > 1 ? d : d ? 'Amanhã' : 'Hoje', 'num'), c = div('grande', nu, mk('h2', g.nome), mk('p', `Começa ${dia(g.ini)} às ${hora(g.ini)} e vai até ${dia(g.fim)}. ${g.texto}`)); if (d > 1) nu.append(mk('small', 'dias pra')); if (l) c.append(l); n.push(c); }
   if (NT) { const c = caixaNativa('avisoAgenda', 'Aviso de promoção', 'O celular avisa quando uma promoção dessas começar.', 'O celular avisa quando uma promoção dessas começar. Pode atrasar algumas horas.'); if (c) n.push(c); }
   const por = {}; f.filter(e => e !== g).forEach(e => (por[new Date(e.ini).toLocaleDateString('pt-BR', { month: 'long' })] ||= []).push(e));
   const col = Object.entries(por).map(([m, l]) => bloco(...topo(m[0].toUpperCase() + m.slice(1)), ...l.map(itemAgenda)));
   n.push(...col);
   const ac = D.eventos.filter(e => minha(e.loja) && e.fim && new Date(e.ini) <= agora() && new Date(e.fim) > agora()).sort((x, y) => new Date(x.fim) - new Date(y.fim));
-  if (ac.length) n.push(bloco(...topo('Acabando', 'Promoções que estão rolando agora.'), ...ac.map(e => { const d = new Date(e.fim); return div('item data', div('dia', mk('b', d.getDate()), d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')), div('', mk('h3', e.nome), mk('p', `Último dia: ${quando(e.fim)}. ${e.texto}`))); })));
+  if (ac.length) n.push(bloco(...topo('Acabando', 'Promoções que estão rolando agora.'), ...ac.map(e => { const d = new Date(e.fim); return div('data', div('dia', mk('b', d.getDate()), d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')), div('', mk('h3', e.nome), mk('p', `Acaba ${quando(e.fim)}. ${e.texto}`))); })));
   const hj = meiaNoite(agora()), lan = D.lancamentos.filter(x => new Date(x.dia + 'T12:00') >= hj && x.em.some(e => e === 'pc' ? minha('steam') || minha('epic') : minha(e))).sort((x, y) => x.dia.localeCompare(y.dia)), N = { pc: 'PC', ps: 'PlayStation', xbox: 'Xbox', nintendo: 'Nintendo' };
   if (lan.length) n.push(bloco(...topo('Jogos novos chegando'), div('duas', ...lan.map(x => linha(x, `${dia(x.dia + 'T12:00')}, ${x.em.map(k => N[k]).join(', ')}`)))));
   if (!f.length && !lan.length) n.push(div('vazio', mk('p', 'Nenhuma data marcada pras suas plataformas.')));
@@ -166,10 +171,10 @@ function telaAgenda() {
 // ---------- minha lista ----------
 function telaLista() {
   const n = [mk('h1', 'Minha lista')], k = Object.keys(G.olho);
-  if (!k.length) n.push(div('vazio', mk('h2', 'Guarde um jogo que você quer'), mk('p', 'Toque num jogo em Promoções e diga quanto quer pagar. Quando chegar nesse preço, ele aparece aqui.', 'f'), a('Ver promoções', '#ofertas', 'bot pri')));
+  if (!k.length) n.push(div('vazio', mk('h2', 'Guarde um jogo que você quer'), mk('p', 'Toque no coração de um jogo. Se o preço baixar, ele aparece aqui em destaque.', 'f'), a('Ver promoções', '#ofertas', 'bot pri')));
   else {
     n.push(...k.map(nome => { const j = D.jogos.find(x => x.nome === nome) || { nome, ofertas: [] }, o = ofertas(j)[0]; return { j, o, ok: !!o && o.preco <= G.olho[nome] }; }).sort((x, y) => y.ok - x.ok).map(({ j, o, ok }) => {
-      const e = linha(j, ok ? `Chegou! R$ ${reais(o.preco)} ${LOJAS[o.loja].na}.` : o ? `Agora R$ ${reais(o.preco)} ${LOJAS[o.loja].na}. Você quer por R$ ${reais(G.olho[j.nome])}.` : `Sem promoção agora. Você quer por R$ ${reais(G.olho[j.nome])}.`, mk('button', ok ? 'Ver oferta' : 'Abrir', ok ? 'pri' : '', () => ficha(j))); if (ok) e.classList.add('ok'); return e;
+      const e = linha(j, ok ? `Chegou! R$ ${reais(o.preco)} ${LOJAS[o.loja].na}.` : o ? `Agora R$ ${reais(o.preco)} ${LOJAS[o.loja].na}. Te mostro se chegar a R$ ${reais(G.olho[j.nome])}.` : `Sem promoção agora. Te mostro se chegar a R$ ${reais(G.olho[j.nome])}.`, mk('button', ok ? 'Ver oferta' : 'Abrir', ok ? 'pri' : '', () => ficha(j))); if (ok) e.classList.add('ok'); return e;
     }));
   }
   if (NT) {
@@ -185,11 +190,15 @@ function telaLista() {
 // ---------- navegação ----------
 const T = { inicio: telaInicio, ofertas: telaOfertas, agenda: telaAgenda, lista: telaLista }, ANTIGAS = { gratis: 'inicio', olho: 'lista', novos: 'agenda' };
 function pinta() {
-  const p = Object.keys(PLAT).filter(ligada).map(k => PLAT[k][0]); $('plataformas').textContent = p.length === 4 ? 'Todas as plataformas' : p.length > 2 ? `${p.length} plataformas` : p.join(' e ') || 'Plataformas';
   if (!D) return; for (const k in T) $('t-' + k).hidden = k !== tela;
   document.querySelectorAll('nav a').forEach(b => b.hash === '#' + tela ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); T[tela]();
-  const q = Object.keys(G.olho).filter(n => { const j = D.jogos.find(x => x.nome === n), o = j && ofertas(j)[0]; return o && o.preco <= G.olho[n]; }).length; $('qt').hidden = !q; $('qt').textContent = q; $('qt').setAttribute('aria-label', q + ' no preço');
+  conta();
 }
+function conta() { const q = Object.keys(G.olho).filter(n => { const j = D.jogos.find(x => x.nome === n), o = j && ofertas(j)[0]; return o && o.preco <= G.olho[n]; }).length; $('qt').hidden = !q; $('qt').textContent = q; $('qt').setAttribute('aria-label', q + ' no preço'); }
+function tema() { const e = G.tema === 'dark'; document.documentElement.dataset.theme = G.tema; document.querySelector('meta[name=theme-color]').content = e ? '#101014' : '#ffffff'; $('tema').setAttribute('aria-label', e ? 'Usar tema claro' : 'Usar tema escuro'); }
+$('tema').onclick = () => { G.tema = G.tema === 'dark' ? 'light' : 'dark'; salvar(); tema(); }; tema();
+const rolou = () => document.querySelector('header').classList.toggle('rolou', scrollY > 8); addEventListener('scroll', rolou, { passive: true }); rolou();
+$('lupa').addEventListener('click', () => setTimeout(() => $('busca').focus(), 60));
 const daqui = () => { const h = location.hash.slice(1); return T[h] ? h : ANTIGAS[h]; };
 addEventListener('hashchange', () => { const t = daqui(); if (t) { tela = t; pinta(); scrollTo(0, 0); } });
 document.querySelectorAll('nav a, #marca').forEach(b => b.addEventListener('click', () => { if (b.hash === '#' + tela) scrollTo(0, 0); }));

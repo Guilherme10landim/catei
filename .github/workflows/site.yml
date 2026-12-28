@@ -41,4 +41,4 @@ jobs:
           curl -fsS --retry 6 --retry-delay 5 --retry-all-errors -D cab.txt -o no-ar.json "${{ steps.pages.outputs.page_url }}dados.json"
           grep -i "^access-control-allow-origin" cab.txt
           cmp no-ar.json dados.json || echo "::warning::o site ainda mostra a versão anterior"
-          for f in "" app.js estilo.css fontes/anton-latin-400-normal.woff2; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "${{ steps.pages.outputs.page_url }}$f"; done
+          for f in "" app.js estilo.css fontes/gabarito-latin-wght-normal.woff2; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "${{ steps.pages.outputs.page_url }}$f"; done
