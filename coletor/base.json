@@ -1,15 +1,6 @@
 {
- "atualizado": "2026-12-27",
+ "atualizado": "2026-12-28",
  "gratis": [
-  {
-   "id": "mv3",
-   "nome": "Monument Valley 3",
-   "loja": "epic",
-   "ini": "2026-12-27T16:00Z",
-   "fim": "2026-12-28T16:00Z",
-   "hora": 1,
-   "fonte": "https://outputlag.com/guides/epic-games-store-mystery-games/"
-  },
   {
    "id": "epic13",
    "nome": "Jogo surpresa da Epic",
@@ -356,6 +347,15 @@
      "visto": "2026-12-14",
      "fonte": "https://folhadoleste.com.br/epic-games-promocao-fim-de-ano-2026-descontos/",
      "de": 299.0
+    },
+    {
+     "loja": "ps",
+     "preco": 87.47,
+     "desc": 75,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 349.9
     }
    ]
   },
@@ -671,6 +671,15 @@
      "fim": "2027-01-04T18:00Z",
      "visto": "2026-12-17",
      "fonte": "https://pclabs.com.br/steam-winter-sale-melhores-jogos-em-promocao/"
+    },
+    {
+     "loja": "ps",
+     "preco": 39.9,
+     "desc": 80,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 199.5
     }
    ]
   },
@@ -698,6 +707,15 @@
      "fim": "2027-01-04T18:00Z",
      "visto": "2026-12-17",
      "fonte": "https://pclabs.com.br/steam-winter-sale-melhores-jogos-em-promocao/"
+    },
+    {
+     "loja": "ps",
+     "preco": 49.87,
+     "desc": 75,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 199.5
     }
    ]
   },
@@ -1070,6 +1088,15 @@
      "visto": "2026-12-17",
      "fonte": "https://www.funzine.com.br/promocao-inverno-steam-jogos-gratis-e-baratos-para-o-natal/",
      "de": 89.0
+    },
+    {
+     "loja": "ps",
+     "preco": 26.91,
+     "desc": 82,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 149.5
     }
    ]
   },
@@ -1627,6 +1654,15 @@
      "visto": "2026-12-18",
      "fonte": "https://centralxbox.com.br/2026/12/18/xbox-inicia-grande-promocao-de-fim-de-ano-com-mais-de-3-mil-jogos-em-oferta/",
      "nota": "Gold Edition"
+    },
+    {
+     "loja": "ps",
+     "preco": 46.12,
+     "desc": 75,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 184.5
     }
    ]
   },
@@ -1796,6 +1832,62 @@
      "visto": "2026-12-21",
      "fonte": "https://ultimaficha.com.br/2026/12/21/nintendo-promocao-fim-ano-2026/",
      "nota": "Midnight Edition, Switch"
+    }
+   ]
+  },
+  {
+   "nome": "Control Ultimate Edition",
+   "ofertas": [
+    {
+     "loja": "ps",
+     "preco": 10.85,
+     "desc": 90,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 108.5
+    }
+   ]
+  },
+  {
+   "nome": "Dying Light 2 Stay Human",
+   "ofertas": [
+    {
+     "loja": "ps",
+     "preco": 26.49,
+     "desc": 90,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 264.9
+    }
+   ]
+  },
+  {
+   "nome": "Mortal Kombat 1",
+   "ofertas": [
+    {
+     "loja": "ps",
+     "preco": 29.92,
+     "desc": 85,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 199.5
+    }
+   ]
+  },
+  {
+   "nome": "Gears of War: Reloaded",
+   "ofertas": [
+    {
+     "loja": "ps",
+     "preco": 49.75,
+     "desc": 75,
+     "fim": "2027-01-09T07:59Z",
+     "visto": "2026-12-24",
+     "fonte": "https://criticalhits.com.br/ofertas/15-jogos-em-oferta-na-ps-store-no-fim-de-ano/",
+     "de": 199.0
     }
    ]
   }
