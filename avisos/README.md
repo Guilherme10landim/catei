@@ -9,4 +9,4 @@ Servidor pequeno (Cloudflare Workers + D1) que manda uma notificação quando sa
 
 Testes: `npm i && npm test`.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Guilherme10landim/catei/tree/main/avisos)
+Publicação: a Cloudflare lê este repositório (pasta `avisos`) e publica sozinha a cada mudança na main.
