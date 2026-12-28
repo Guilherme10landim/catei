@@ -16,7 +16,7 @@ function novidades(d, e, avisados, agora) {
     if (o && o.preco <= e.olho[nome]) s.push({ k: `o|${nome}|${o.loja}|${o.preco}`, title: `${nome} por ${reais(o.preco)}`, body: `Na ${LOJA[o.loja]}. Você queria até ${reais(e.olho[nome])}.` });
   }
   if (e.avisoGratis) for (const g of d.gratis)
-    if (minha(g.loja) && !g.plano && +new Date(g.ini) <= agora && (!g.fim || +new Date(g.fim) > agora)) s.push({ k: 'g|' + g.id, title: `${g.nome} de graça`, body: `Na ${LOJA[g.loja]}, por tempo limitado.` });
+    if (minha(g.loja) && !/surpresa/i.test(g.nome) && +new Date(g.ini) <= agora && (!g.fim || +new Date(g.fim) > agora) && (!g.plano || agora - new Date(g.ini) < 3 * 864e5)) s.push(g.plano ? { k: 'g|' + g.id, title: `${g.nome} entrou na assinatura`, body: `Já dá pra jogar com ${g.plano}.` } : { k: 'g|' + g.id, title: `${g.nome} de graça`, body: `${LOJA[g.loja]}, por tempo limitado.` });
   // promoção que começou nas últimas 48 horas
   if (e.avisoAgenda) for (const v of d.eventos || [])
     if (minha(v.loja) && !v.previsto && +new Date(v.ini) <= agora && agora - new Date(v.ini) < 2 * 864e5 && (!v.fim || +new Date(v.fim) > agora)) s.push({ k: 'e|' + v.id, title: `Começou: ${v.nome}`, body: v.texto });

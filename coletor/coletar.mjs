@@ -24,6 +24,16 @@ function poe(nome, o) {
   if (!jogos.has(k)) jogos.set(k, { nome: b, ofertas: [] }); const j = jogos.get(k), c = limpo(nome); if (!o.nota && c.toLowerCase() !== j.nome.toLowerCase() && c !== b) o.nota = c;
   const i = j.ofertas.findIndex(x => x.loja === o.loja); if (i < 0) j.ofertas.push(o); else if (o.preco < j.ofertas[i].preco) j.ofertas[i] = o;
 }
+// jogo pago que está saindo por zero, para ficar com a pessoa
+const zerados = [];
+const zera = (id, nome, loja, url, fim) => { const v = antes.gratis.find(g => g.id.startsWith(`${loja}-${id}-`)); zerados.push({ id: v?.id || `${loja}-${id}-${HOJE.replace(/-/g, '')}`, nome: limpo(nome), loja, url, ini: v?.ini || AGORA.toISOString(), ...(fim && { fim, hora: 1 }), fonte: url }); };
+// a Steam escreve o fim no horário de Los Angeles, para quem não está logado
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function fimSteam(t) {
+  const m = t.match(/game_purchase_discount_quantity[^>]*>[^<]*?(\d{1,2})\/(\p{L}{3})\.?(?:\/(\d{4}))? às (\d{1,2}):(\d{2})/u); if (!m || !MES.includes(m[2].toLowerCase())) return;
+  const bruto = Date.UTC(+(m[3] || HOJE.slice(0, 4)), MES.indexOf(m[2].toLowerCase()), +m[1], +m[4], +m[5]), la = new Date(new Date(bruto).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }) + ' UTC');
+  const d = new Date(2 * bruto - la); if (d > AGORA) return d.toISOString();
+}
 const feito = {}, falhou = {};
 async function loja(id, f) { const t = Date.now(); try { const n = await f(); if (!n) throw new Error('veio vazio'); feito[id] = n; } catch (e) { falhou[id] = e.message; } console.log(id, feito[id] ?? 'falhou: ' + falhou[id], Math.round((Date.now() - t) / 1000) + ' s'); }
 
@@ -38,12 +48,21 @@ await loja('steam', async () => {
     } await dorme(1500);
   } return n;
 });
+await loja('steamGratis', async () => {
+  const d = await pega('https://store.steampowered.com/search/results/?query&start=0&count=50&specials=1&maxprice=free&category1=998&cc=br&l=brazilian&infinite=1', true);
+  for (const r of d.results_html.split(/<a href=/).slice(1)) {
+    const app = (r.match(/data-ds-appid="(\d+)"/) || [])[1], nome = (r.match(/class="title">([^<]+)</) || [])[1], adulto = (r.match(/data-ds-descids="\[([\d,]*)\]"/) || [, ''])[1].split(',').some(x => x === '3' || x === '4');
+    if (!app || !nome || adulto || !/data-discount="100"/.test(r)) continue; const u = `https://store.steampowered.com/app/${app}/`; apps.set(chave(des(nome)), app);
+    zera(app, des(nome), 'steam', u, fimSteam(await pega(u + '?cc=br&l=brazilian').catch(() => '')));
+  } return typeof d.results_html === 'string' && 1;
+});
 await loja('nintendo', async () => {
   const t = await pega('https://www.nintendo.com/pt-br/store/sales-and-deals/'), d = JSON.parse(t.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)[1]), vistos = new Map();
   (function anda(o) { if (Array.isArray(o)) o.forEach(anda); else if (o && typeof o === 'object') { if (o.__typename === 'Product' && o.sku && o.name && o.prices && Object.keys(o).length > Object.keys(vistos.get(o.sku) || {}).length) vistos.set(o.sku, o); Object.values(o).forEach(anda); } })(d.props.pageProps);
   let n = 0; for (const o of vistos.values()) {
     const p = o.prices.minimum || o.prices, fim = o.eshopDetails?.discountPriceEnd; if (!p.discounted || p.currency && p.currency !== 'BRL' || /dlc|season|upgrade|bundle/i.test(JSON.stringify(o.dlcType || '')) && !/rom/i.test(o.dlcType) || fim && new Date(fim) < AGORA) continue;
     const u = `https://www.nintendo.com/pt-br/store/products/${o.urlKey}/`, s2 = /switch 2/i.test(JSON.stringify(o.platform || '') + (o.urlKey || '').replace(/-/g, ' ')); n++;
+    if (p.finalPrice === 0 && p.regularPrice > 0) zera(o.sku, o.name, 'nintendo', u, fim);
     const c = limpo(o.name), im = o.productImage?.publicId; if (im && /^[\w./-]+$/.test(im)) capa(o.name, 'nintendo', `https://assets.nintendo.com/image/upload/f_auto,q_auto,w_640/${im}`); poe(o.name, { loja: 'nintendo', preco: p.finalPrice, desc: Math.round(p.percentOff || (1 - p.finalPrice / p.regularPrice) * 100), de: p.regularPrice, nota: (parte(c) !== c ? c + ', ' : '') + (s2 ? 'Switch 2' : 'Switch'), ...(fim && { fim }), url: u, visto: HOJE, fonte: u });
   } return n;
 });
@@ -54,6 +73,7 @@ await loja('xbox', async () => {
     for (const p of d.Products || []) {
       if (p.ProductKind && p.ProductKind !== 'Game') continue; const t = p.LocalizedProperties?.[0]?.ProductTitle; if (!t || chave(t) !== q || ids.has(p.ProductId)) continue; ids.set(p.ProductId, 1);
       const fotos = p.LocalizedProperties[0].Images || [], foto = fotos.find(i => i.ImagePurpose === 'Tile' && i.Width === 620 && i.Height === 300) || fotos.find(i => i.ImagePurpose === 'TitledHeroArt'); if (foto) capa(t, 'xbox', 'https:' + foto.Uri.replace(/^https?:/, '') + '?w=620');
+      if (p.DisplaySkuAvailabilities?.some(s => s.Sku?.Properties?.IsTrial !== true && s.Availabilities?.some(a => { const v = a.OrderManagementData?.Price, c = a.Conditions || {}; return a.Actions?.includes('Purchase') && v?.CurrencyCode === 'BRL' && v.ListPrice === 0 && v.MSRP > 0 && !a.Remediations?.length && !a.AffirmationId && new Date(c.StartDate || 0) <= AGORA && new Date(c.EndDate) > AGORA && new Date(c.EndDate) - AGORA < 60 * 864e5; }))) zera(p.ProductId, t, 'xbox', `https://www.xbox.com/pt-BR/games/store/jogo/${p.ProductId}`);
       let m = null; for (const s of p.DisplaySkuAvailabilities || []) for (const a of s.Availabilities || []) { const v = a.OrderManagementData?.Price, f = a.Conditions?.EndDate; if (!a.Actions?.includes('Purchase') || !v || v.CurrencyCode !== 'BRL' || !(v.ListPrice > 0) || !(v.MSRP > v.ListPrice) || new Date(f) < AGORA || a.Conditions?.StartDate && new Date(a.Conditions.StartDate) > AGORA) continue; if (a.Remediations?.length || a.AffirmationId) continue; if (!m || v.ListPrice < m.p || v.ListPrice === m.p && f < m.f) m = { p: v.ListPrice, de: v.MSRP, f }; }
       if (m) { n++; const u = `https://www.xbox.com/pt-BR/games/store/jogo/${p.ProductId}`; poe(t, { loja: 'xbox', preco: m.p, de: m.de, desc: Math.round((1 - m.p / m.de) * 100), ...(m.f && +m.f.slice(0, 4) < 2100 && { fim: m.f }), url: u, visto: HOJE, fonte: u }); }
     }
@@ -73,6 +93,9 @@ await loja('epic', async () => {
   l.sort((a, b) => a.ini.localeCompare(b.ini)); gratis = [...l, ...gratis]; return l.length;
 });
 if (falhou.epic) { const ja = antes.gratis.filter(g => g.loja === 'epic' && new Date(g.fim) > AGORA); gratis = ja.length ? [...ja, ...gratis] : base.gratis; }
+// se a leitura da loja falhou, o grátis da rodada anterior continua até vencer
+const leu = { steam: feito.steamGratis, xbox: feito.xbox, nintendo: feito.nintendo }; delete falhou.steamGratis; delete feito.steamGratis;
+gratis = [...gratis.filter(g => g.loja === 'epic'), ...zerados, ...antes.gratis.filter(g => g.id.startsWith(g.loja + '-') && g.loja in leu && !leu[g.loja] && new Date(g.fim) > AGORA), ...gratis.filter(g => g.loja !== 'epic')];
 const vale = o => o.fim ? new Date(o.fim) > AGORA : new Date(o.visto + 'T03:00:00Z').getTime() + 3 * 864e5 > AGORA;
 for (const j of antes.jogos) for (const o of j.ofertas) if (falhou[o.loja] && vale(o)) poe(j.nome, { ...o });
 // base.json completa o que as lojas não entregaram: sempre PlayStation e Epic paga; Steam, Xbox e Nintendo só se a leitura falhou
@@ -108,5 +131,12 @@ for (const e of futuros) if (/^[\w-]+$/.test(e.id)) {
 }
 await writeFile(new URL('../dados.json', aqui), JSON.stringify({ atualizado: new Date().toISOString(), gratis, eventos, jogos: lista, lancamentos: base.lancamentos }, null, 0).replace(/\{"nome"/g, '\n{"nome"'));
 const c = {}; lista.forEach(j => j.ofertas.forEach(o => c[o.loja] = (c[o.loja] || 0) + 1)); console.log(JSON.stringify({ jogos: lista.length, porLoja: c, emMaisDeUma: lista.filter(j => j.ofertas.length > 1).length, lidos: feito, falhou }));
-// arquivo pequeno para o aviso no celular (sw.js e avisos/)
+// o que o servidor de avisos lê
+const ate = o => o.fim || new Date(new Date(o.visto + 'T03:00:00Z').getTime() + 3 * 864e5).toISOString();
+await writeFile(new URL('../avisos.json', aqui), JSON.stringify({
+  atualizado: new Date().toISOString(), gratis: gratis.map(({ id, nome, loja, plano, ini, fim }) => ({ id, nome, loja, plano, ini, fim })),
+  eventos: eventos.filter(e => e.tipo === 'grande' && !e.previsto).map(({ id, nome, loja, ini, fim, texto }) => ({ id, nome, loja, ini, fim, texto })),
+  precos: Object.fromEntries(lista.map(j => [j.nome, j.ofertas.map(o => [o.loja, o.preco, ate(o)])])),
+}));
+// reserva do sw.js, para quando o servidor de avisos não responder
 await writeFile(new URL('../gratis.json', aqui), JSON.stringify(gratis.map(({ id, nome, loja, plano, url, ini, fim }) => ({ id, nome, loja, plano, url, ini, fim }))));

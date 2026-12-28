@@ -31,7 +31,7 @@ jobs:
       - run: node coletor/coletar.mjs
       - run: |
           mkdir _site
-          cp -r index.html estilo.css app.js dados.json gratis.json sw.js manifest.webmanifest icone-192.png icone-512.png fontes agenda _headers _site/
+          cp -r index.html estilo.css app.js dados.json gratis.json avisos.json sw.js manifest.webmanifest icone-192.png icone-512.png fontes agenda _headers _site/
       # a Cloudflare publica o que estiver no ramo "site"; ele tem sempre um commit só
       - name: Mandar pro ramo site
         run: |
@@ -49,5 +49,5 @@ jobs:
           for i in $(seq 18); do curl -fsS -D cab.txt -o no-ar.json "https://dropou.pages.dev/dados.json?t=$i" && cmp -s no-ar.json dados.json && break; sleep 10; done
           grep -i "^access-control-allow-origin" cab.txt
           cmp no-ar.json dados.json || echo "::warning::o site ainda mostra a versão anterior"
-          for f in "" app.js estilo.css gratis.json sw.js fontes/gabarito-latin-wght-normal.woff2; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "https://dropou.pages.dev/$f"; done
+          for f in "" app.js estilo.css gratis.json avisos.json sw.js fontes/gabarito-latin-wght-normal.woff2; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "https://dropou.pages.dev/$f"; done
           curl -fsS "${{ steps.pages.outputs.page_url }}" | grep -c dropou.pages.dev

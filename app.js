@@ -16,9 +16,9 @@ const link = (loja, nome, url) => { const u = url && url.startsWith('https://') 
 
 // ---------- o que fica guardado no aparelho ----------
 const CH = 'catei1', NT = window.DropouNativo; // NT só existe no app instalado (pasta app/)
-let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, tema: 'light' };
+let G = { lojas: Object.keys(LOJAS), catados: {}, olho: {}, ordem: 'pop', ate: 0, avisoGratis: false, avisoAgenda: false, avLojas: Object.keys(LOJAS), avTipos: ['gratis', 'plano', 'lista', 'promo'], avEnviado: '', tema: 'light' };
 try { G = Object.assign(G, JSON.parse(localStorage.getItem(CH)) || {}); } catch (e) {}
-const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(G)); } catch (e) {} avisar(); };
+const salvar = () => { try { localStorage.setItem(CH, JSON.stringify(G)); } catch (e) {} avisar(); sincroniza(); };
 let D = null, tela = 'inicio', vis = 40, corte = 0;
 
 // ---------- ajudas ----------
@@ -71,31 +71,46 @@ const lembrar = (id, curto) => { if (!temAgenda || !/^[\w-]+$/.test(id)) return 
 const PUSH = { url: document.querySelector('meta[name=avisos]').content.replace(/\/$/, ''), tem: false, sub: null, erro: '' };
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 const naTela = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-const manda = (p, s) => fetch(PUSH.url + p, { method: 'POST', body: JSON.stringify({ entrega: s.endpoint }) }).then(r => { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); });
+const escolhas = () => ({ lojas: G.avLojas, tipos: G.avTipos, alvos: G.avTipos.includes('lista') ? G.olho : {} });
+const manda = (p, s, prefs) => fetch(PUSH.url + p, { method: 'POST', keepalive: true, body: JSON.stringify({ entrega: s.endpoint, prefs }) }).then(r => { if (!r.ok) throw new Error('o servidor respondeu ' + r.status); });
+// conta ao servidor quando a lista ou as escolhas mudam, juntando vários toques num envio só
+function sincroniza() {
+  if (!PUSH.sub) return; clearTimeout(PUSH.espera);
+  PUSH.espera = setTimeout(() => { const e = escolhas(), k = JSON.stringify([PUSH.sub?.endpoint, e]); if (PUSH.sub && k !== G.avEnviado) manda('/entrar', PUSH.sub, e).then(() => { G.avEnviado = k; localStorage.setItem(CH, JSON.stringify(G)); }).catch(x => console.warn(x)); }, 1200);
+}
 async function preparaPush(reg) {
   if (!PUSH.url || !reg.pushManager || !window.Notification) return;
-  PUSH.reg = reg; PUSH.sub = await reg.pushManager.getSubscription(); PUSH.chave = (await pega(PUSH.url + '/chave')).chave; PUSH.tem = true; pinta();
+  PUSH.reg = reg; PUSH.sub = await reg.pushManager.getSubscription(); PUSH.chave = (await pega(PUSH.url + '/chave')).chave; PUSH.tem = true; sincroniza(); pinta();
 }
 // o iPhone só aceita o pedido feito na hora do toque, por isso a chave já vem carregada
 async function ligaPush() {
   PUSH.erro = ''; let s;
-  try { s = await PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(PUSH.chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) }); await manda('/entrar', s); PUSH.sub = s; }
+  try { s = await PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(PUSH.chave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) }); await manda('/entrar', s, escolhas()); PUSH.sub = s; PUSH.novo = true; }
   catch (e) { console.error(e); if (s) await s.unsubscribe().catch(() => {}); if (Notification.permission !== 'denied') PUSH.erro = 'Não deu certo agora. Tente de novo daqui a pouco.'; }
   pinta();
 }
-async function desligaPush() { const s = PUSH.sub; PUSH.sub = null; await manda('/sair', s).catch(() => {}); await s.unsubscribe().catch(() => {}); pinta(); }
+async function desligaPush() { const s = PUSH.sub; PUSH.sub = null; PUSH.novo = false; clearTimeout(PUSH.espera); G.avEnviado = ''; await manda('/sair', s).catch(() => {}); await s.unsubscribe().catch(() => {}); pinta(); }
+const AV_TIPOS = { gratis: 'Jogo de graça', lista: 'Preço da minha lista', plano: 'PS Plus e Game Pass', promo: 'Promoção grande' };
+function caixaEscolhas() {
+  const grupo = (titulo, campo, nomes) => {
+    const f = div('fila'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', titulo);
+    for (const k in nomes) { const b = mk('button', nomes[k], '', () => { const on = G[campo].includes(k); if (on && G[campo].length === 1) return; G[campo] = on ? G[campo].filter(x => x !== k) : [...G[campo], k]; b.setAttribute('aria-pressed', !on); salvar(); }); b.setAttribute('aria-pressed', G[campo].includes(k)); f.append(b); }
+    return div('grupo', mk('h4', titulo), f);
+  };
+  return caixa('Avisos ligados', 'Escolha o que você quer receber. Os avisos chegam das 9h às 22h.', grupo('O que avisar', 'avTipos', AV_TIPOS), grupo('De quais lojas', 'avLojas', Object.fromEntries(TODAS.map(l => [l, LOJAS[l].nome]))), mk('button', 'Desligar tudo', 'linkao', desligaPush));
+}
 function caixaPush() {
-  if (NT || !PUSH.url) return null; const t = 'Aviso de jogo grátis';
-  if (iphone && !naTela) return caixa(t + ' no iPhone', 'Abra o Dropou no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e ligue o aviso.');
+  if (NT || !PUSH.url) return null; const t = 'Avisos no celular';
+  if (iphone && !naTela) return caixa('Avisos no iPhone', 'Abra o Dropou no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra por lá e ligue os avisos.');
   if (!PUSH.tem) return null;
   if (Notification.permission === 'denied') return caixa('Notificações desligadas', 'Ligue as notificações do Dropou nos ajustes do aparelho pra receber os avisos.');
-  if (PUSH.sub) return caixa(t + ' ligado', 'Você recebe um aviso quando sair um jogo de graça na Epic.', mk('button', 'Desligar', '', desligaPush));
-  const b = mk('button', 'Ligar aviso', 'pri', () => { b.disabled = true; b.textContent = 'Ligando…'; ligaPush(); });
-  return caixa(t, PUSH.erro || 'Receba uma notificação quando sair um jogo de graça na Epic. O Dropou guarda só o código de entrega do aviso, sem nome nem e-mail.', b);
+  if (PUSH.sub) return caixaEscolhas();
+  const b = mk('button', 'Ligar avisos', 'pri', () => { b.disabled = true; b.textContent = 'Ligando…'; ligaPush(); });
+  return caixa(t, PUSH.erro || 'Jogo de graça, preço da sua lista, PS Plus, Game Pass e promoção grande, de todas as lojas. O Dropou guarda o código de entrega, suas escolhas e sua lista, sem nome nem e-mail. Desligou, apagou.', b);
 }
 
 // ---------- início ----------
-const urlGratis = g => /^https:\/\/store\.epicgames\.com\//.test(g.url || '') ? g.url : LOJAS[g.loja].gratis || link(g.loja, g.nome);
+const urlGratis = g => /^https:\/\/(store\.epicgames\.com|store\.steampowered\.com|www\.xbox\.com|www\.nintendo\.com)\//.test(g.url || '') ? g.url : LOJAS[g.loja].gratis || link(g.loja, g.nome);
 const abertos = () => D.gratis.filter(x => minha(x.loja) && (!x.fim || new Date(x.fim) > agora()));
 function peguei(g) { const c = !!G.catados[g.id], b = mk('button', c ? 'Peguei!' : 'Já peguei', 'peguei', () => { if (c) delete G.catados[g.id]; else G.catados[g.id] = 1; salvar(); pinta(); }); b.setAttribute('aria-pressed', c); return b; }
 function linha(j, sub, ...n) { const t = div('', mk('h3', j.nome), mk('p', sub)), b = n.filter(Boolean); if (b.length) t.append(div('fim', ...b)); return div('item', capa(j), t); }
@@ -104,13 +119,13 @@ const media = g => /epicgames\.com\//.test(g.img || '') && !g.img.includes('?') 
 function telaInicio() {
   const n = [], g = abertos(), ja = g.filter(x => new Date(x.ini) <= agora()), dep = g.filter(x => new Date(x.ini) > agora() && !x.plano).sort((x, y) => new Date(x.ini) - new Date(y.ini)), livre = ja.filter(x => !x.plano), plano = ja.filter(x => x.plano), h = livre[0], p = dep[0];
   if (h) {
-    const s = mk('div'), c = mk('div'), f = media(h), r = mk('span', acaba(h.fim)); s.id = 'hoje'; c.id = 'clima'; r.id = 'relogio'; r.dataset.fim = h.fim; if (/^https:/.test(f.img || '')) { const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); i.src = f.img; c.append(i); }
+    const s = mk('div'), c = mk('div'), f = media(h), r = mk('span', h.fim ? acaba(h.fim) : 'Grátis por tempo limitado'); s.id = 'hoje'; c.id = 'clima'; if (h.fim) { r.id = 'relogio'; r.dataset.fim = h.fim; } if (/^https:/.test(f.img || '')) { const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); i.src = f.img; c.append(i); }
     const tg = mk('span', null, 'tag'); tg.append(r); const t = div('txt', tg, mk('h1', h.nome), mk('p', `De graça ${LOJAS[h.loja].na}. Pegou, é seu pra sempre.`), div('acoes', a('Pegar de graça', urlGratis(h), 'bot pri'), peguei(h)));
     if (p) t.append(proximo(p)); s.append(c, capa(f), t); n.push(s);
   } else { n.push(div('vazio', mk('h1', 'Nenhum jogo grátis agora'), mk('p', minha('epic') ? 'A Epic costuma soltar um novo às 13h.' : 'O jogo grátis do dia sai na Epic, no PC.', 'f'))); if (p) n.push(proximo(p)); }
-  if (!PUSH.sub) { const c = caixaPush(); if (c) n.push(c); }
+  if (!PUSH.sub || PUSH.novo) { const c = caixaPush(); if (c) n.push(c); }
   const on = div('', mk('h3', 'Onde você joga?'), chipsPlat()); on.id = 'onde'; n.push(on);
-  livre.slice(1).forEach(x => n.push(linha(x, `De graça ${LOJAS[x.loja].na} até ${quando(x.fim, x.hora)}`, a('Pegar', urlGratis(x), 'bot pri'), peguei(x))));
+  livre.slice(1).forEach(x => n.push(linha(x, `De graça ${LOJAS[x.loja].na} ${x.fim ? 'até ' + quando(x.fim, x.hora) : 'por tempo limitado'}`, a('Pegar', urlGratis(x), 'bot pri'), peguei(x))));
 
   const l = D.jogos.filter(j => ofertas(j).length), o1 = j => ofertas(j)[0], secao = (t, x, min = 4) => { if (x.length >= min) n.push(bloco(...topo(t, null, ['Ver todas', '#ofertas']), trilho(x.slice(0, 12)))); };
   const c = l.filter(j => G.olho[j.nome] && o1(j).preco <= G.olho[j.nome]); if (c.length) n.push(bloco(...topo('Chegou no seu preço', null, ['Minha lista', '#lista']), trilho(c)));
@@ -162,7 +177,7 @@ function ficha(j) {
   if (!o.length) n.push(mk('p', 'Sem promoção nas suas plataformas agora.', 'f'));
   const v = G.olho[j.nome], f = mk('form'), i = mk('input'), lb = mk('label', 'Quero pagar no máximo'), s = mk('button', v ? 'Mudar' : 'Guardar', 'pri'); i.id = 'alvo'; lb.htmlFor = 'alvo'; i.inputMode = 'decimal'; i.placeholder = 'R$ 50'; i.autocomplete = 'off'; if (v) i.value = 'R$ ' + reais(v); s.type = 'submit'; f.append(lb, i, s);
   f.onsubmit = e => { e.preventDefault(); const k = parseFloat(i.value.replace(/[^\d,.]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.')); if (!(k > 0)) { i.focus(); return; } G.olho[j.nome] = k; salvar(); $('folha').close(); pinta(); if (NT && NT.site && NT.permissao !== 'granted' && NT.permissao !== 'denied') NT.pedir().then(pinta); };
-  const al = div('alvo', mk('h3', v ? 'Está na sua lista' : 'Quer pagar menos?'), mk('p', NT && NT.site ? 'Diga seu preço e o Dropou avisa quando chegar.' : 'Diga seu preço. Quando chegar, ele aparece no início do Dropou.', 'f'), f);
+  const al = div('alvo', mk('h3', v ? 'Está na sua lista' : 'Quer pagar menos?'), mk('p', NT && NT.site || PUSH.sub && G.avTipos.includes('lista') ? 'Diga seu preço e o Dropou avisa quando chegar.' : 'Diga seu preço. Quando chegar, ele aparece no início do Dropou.', 'f'), f);
   if (v) al.append(mk('button', 'Tirar da lista', 'linkao', () => { delete G.olho[j.nome]; salvar(); $('folha').close(); pinta(); }));
   n.push(al); if (o.length) n.push(a('Mandar no WhatsApp', zap(`${j.nome} por R$ ${reais(o[0].preco)} ${LOJAS[o[0].loja].na} (-${o[0].desc}%).`), 'bot larga'));
   abre(j.nome, capa(j), 'titulo', ...n);
@@ -198,18 +213,18 @@ function telaAgenda() {
 
 // ---------- minha lista ----------
 function telaLista() {
-  const n = [mk('h1', 'Minha lista')], k = Object.keys(G.olho);
+  const n = [mk('h1', 'Minha lista')], k = Object.keys(G.olho), tm = PUSH.sub && G.avTipos.includes('lista') ? 'Te aviso' : 'Te mostro';
   if (!k.length) n.push(div('vazio', mk('h2', 'Guarde um jogo que você quer'), mk('p', 'Toque no coração de um jogo. Se o preço baixar, ele aparece aqui em destaque.', 'f'), a('Ver promoções', '#ofertas', 'bot pri')));
   else {
     n.push(...k.map(nome => { const j = D.jogos.find(x => x.nome === nome) || { nome, ofertas: [] }, o = ofertas(j)[0]; return { j, o, ok: !!o && o.preco <= G.olho[nome] }; }).sort((x, y) => y.ok - x.ok).map(({ j, o, ok }) => {
-      const e = linha(j, ok ? `Chegou! R$ ${reais(o.preco)} ${LOJAS[o.loja].na}.` : o ? `Agora R$ ${reais(o.preco)} ${LOJAS[o.loja].na}. Te mostro se chegar a R$ ${reais(G.olho[j.nome])}.` : `Sem promoção agora. Te mostro se chegar a R$ ${reais(G.olho[j.nome])}.`, mk('button', ok ? 'Ver oferta' : 'Abrir', ok ? 'pri' : '', () => ficha(j))); if (ok) e.classList.add('ok'); return e;
+      const e = linha(j, ok ? `Chegou! R$ ${reais(o.preco)} ${LOJAS[o.loja].na}.` : o ? `Agora R$ ${reais(o.preco)} ${LOJAS[o.loja].na}. ${tm} se chegar a R$ ${reais(G.olho[j.nome])}.` : `Sem promoção agora. ${tm} se chegar a R$ ${reais(G.olho[j.nome])}.`, mk('button', ok ? 'Ver oferta' : 'Abrir', ok ? 'pri' : '', () => ficha(j))); if (ok) e.classList.add('ok'); return e;
     }));
   }
   if (NT) {
     if (!NT.site) n.push(caixa('Aviso no celular', 'Ainda não está ligado nesta versão.'));
     else if (NT.permissao === 'granted') n.push(caixa('Aviso de preço ligado', 'O celular confere os preços algumas vezes por dia, então o aviso pode atrasar.'));
     else if (NT.permissao !== 'denied') n.push(caixa('Aviso no celular', 'O Dropou avisa quando um jogo da sua lista chegar no preço.', mk('button', 'Ligar aviso', 'pri', () => NT.pedir().then(pinta))));
-    const c = caixaNativa('avisoGratis', 'Aviso de jogo grátis', 'O celular avisa quando sair um jogo de graça.', 'O celular avisa quando sair um jogo de graça.'); if (c) n.push(c);
+    const c = caixaNativa('avisoGratis', 'Aviso de jogo grátis', 'O celular avisa quando sair um jogo de graça em qualquer loja, ou quando um jogo entrar no PS Plus ou no Game Pass.', 'Jogo de graça em qualquer loja, e jogo novo no PS Plus e no Game Pass.'); if (c) n.push(c);
   }
   const cp = caixaPush(); if (cp) n.push(cp);
   const q = Object.keys(G.catados).length; if (q) n.push(caixa(q === 1 ? 'Você já pegou 1 jogo grátis' : `Você já pegou ${q} jogos grátis`, 'Continue marcando "Já peguei" no início.'));
