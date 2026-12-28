@@ -68,7 +68,7 @@ const temAgenda = !NT && !/claude/.test(location.hostname) && self === top;
 const lembrar = (id, curto) => { if (!temAgenda || !/^[\w-]+$/.test(id)) return null; const l = a(curto ? null : 'Me lembrar', `agenda/${id}.ics`, 'bot leve' + (curto ? ' sino' : '')); if (curto) l.append(icone(SINO)); l.setAttribute('aria-label', 'Me lembrar no calendário do celular'); return l; };
 
 // ---------- início ----------
-const urlGratis = g => LOJAS[g.loja].gratis || link(g.loja, g.nome);
+const urlGratis = g => /^https:\/\/store\.epicgames\.com\//.test(g.url || '') ? g.url : LOJAS[g.loja].gratis || link(g.loja, g.nome);
 const abertos = () => D.gratis.filter(x => minha(x.loja) && (!x.fim || new Date(x.fim) > agora()));
 function peguei(g) { const c = !!G.catados[g.id], b = mk('button', c ? 'Peguei!' : 'Já peguei', 'peguei', () => { if (c) delete G.catados[g.id]; else G.catados[g.id] = 1; salvar(); pinta(); }); b.setAttribute('aria-pressed', c); return b; }
 function linha(j, sub, ...n) { const t = div('', mk('h3', j.nome), mk('p', sub)), b = n.filter(Boolean); if (b.length) t.append(div('fim', ...b)); return div('item', capa(j), t); }
