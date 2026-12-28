@@ -3,9 +3,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/apps.yml']
+    paths: ['app/**', 'index.html', 'app.js', 'estilo.css', 'fontes/**', '.github/workflows/apps.yml']
 permissions:
   contents: read
+concurrency:
+  group: apps
+  cancel-in-progress: true
 env:
   # troque aqui quando o site tiver endereço próprio
   CATEI_SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
