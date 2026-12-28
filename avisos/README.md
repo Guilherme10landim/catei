@@ -12,3 +12,5 @@ Testes: `npm i && npm test`.
 
 Publicação: a Cloudflare lê este repositório (pasta `avisos`) e publica sozinha a cada mudança na main.
 - Fica guardado: o código de entrega, as lojas e os tipos escolhidos, os jogos da lista com o preço esperado e os avisos já mandados. Desligar apaga tudo. O texto do aviso é buscado pelo `sw.js` em `/recado`.
+
+- Sugestões: `/sugestao` recebe do site e do app; `/sugestoes#<código>` mostra. O código fica no banco, tabela `estado`, chave `leitura`.

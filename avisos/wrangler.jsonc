@@ -6,5 +6,7 @@
   "d1_databases": [{ "binding": "DB", "database_name": "catei-avisos" }],
   // a cada 5 minutos; só envia entre 9h e 22h de São Paulo
   "triggers": { "crons": ["*/5 * * * *"] },
+  // segura quem manda sugestão demais: 5 por minuto por conexão, sem guardar o endereço
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
   "vars": { "SITE": "https://dropou.pages.dev/" }
 }

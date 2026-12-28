@@ -71,4 +71,13 @@ await db.prepare('DELETE FROM inscritos').run(); d.precos = {}; await post('/ent
 daEpic = [oferta('nov', 'Novissimo', iso(-500), iso(24 * H))]; await esquece(); ok('jogo novo da Epic avisa antes de o site atualizar', await rodar() === 1 && (await recado('z')).titulo === 'Novissimo tá de graça');
 const g = await (await mf.dispatchFetch('http://x/gratis')).json(); ok('o site recebe a lista da Epic', g.length === 1 && g[0].id === 'epic-nov' && g[0].url.endsWith('/p/novissimo'));
 daEpic = null; await db.prepare("UPDATE estado SET valor = json_set(valor, '$.em', 0) WHERE chave = 'epic'").run(); ok('Epic fora do ar não derruba nem repete', await rodar() === 0 && (await (await mf.dispatchFetch('http://x/gratis')).json()).length === 1);
+// sugestões
+const S = (b, o) => post('/sugestao', b, o), ler = b => mf.dispatchFetch('http://x/ler', { method: 'POST', body: JSON.stringify(b) });
+ok('sugestão do site e do app entram', (await S({ texto: '<b>Bota a GOG</b>', tipo: 'ideia' })).status === 200 && (await S({ texto: 'Botão travou', tipo: 'problema' }, 'capacitor://localhost')).headers.get('access-control-allow-origin') === 'capacitor://localhost');
+ok('sugestão vazia ou de outro site não entra', (await S({ texto: '  a ' })).status === 400 && (await S({ texto: 'Olá pessoal' }, 'https://outro.com')).status === 403);
+ok('sem código não lê', (await ler({ codigo: 'errado' })).status === 403 && (await ler({})).status === 403);
+const cod = JSON.parse((await db.prepare("SELECT valor FROM estado WHERE chave = 'leitura'").first()).valor), sg = await (await ler({ codigo: cod })).json();
+ok('com código lê tudo', sg.length === 2 && sg[0].de === 'app' && sg[0].tipo === 'problema' && sg[1].texto === '<b>Bota a GOG</b>');
+ok('apagar', (await (await ler({ codigo: cod, apagar: sg[0].id })).json()).length === 1);
+await S({ texto: 'x'.repeat(5000) }); ok('texto gigante é cortado', (await (await ler({ codigo: cod })).json())[0].texto.length === 600);
 await mf.dispose();

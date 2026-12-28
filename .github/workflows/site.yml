@@ -32,6 +32,7 @@ jobs:
       - run: |
           mkdir _site
           cp -r index.html estilo.css app.js dados.json gratis.json avisos.json sw.js manifest.webmanifest icone-192.png icone-512.png fontes agenda _headers _site/
+          if [ -f pix.svg ]; then cp pix.svg _site/; fi
       # a Cloudflare publica o que estiver no ramo "site"; ele tem sempre um commit só
       - name: Mandar pro ramo site
         run: |

@@ -236,6 +236,30 @@ function telaLista() {
   $('t-lista').replaceChildren(...n);
 }
 
+// ---------- sugestões e apoio ----------
+function sugerir() {
+  let tipo = 'ideia'; const f = mk('form'), fila = div('fila'), lb = mk('label', 'Sua mensagem'), t = mk('textarea'), er = mk('p', '', 'f'), s = mk('button', 'Enviar', 'pri'); f.id = 'sugestao'; t.id = 'sug'; lb.htmlFor = 'sug'; t.maxLength = 600; t.rows = 5; t.required = true; t.minLength = 5; t.placeholder = 'O que falta ou o que pode ficar melhor?'; er.setAttribute('role', 'status'); s.type = 'submit';
+  fila.setAttribute('role', 'group'); fila.setAttribute('aria-label', 'Tipo'); for (const [k, n] of [['ideia', 'Tenho uma ideia'], ['problema', 'Achei um problema']]) { const b = mk('button', n, '', () => { tipo = k; [...fila.children].forEach(x => x.setAttribute('aria-pressed', x === b)); }); b.setAttribute('aria-pressed', k === tipo); fila.append(b); }
+  f.append(fila, lb, t, mk('p', 'Só quem cuida do Dropou lê. Não escreva nome, telefone ou e-mail.', 'f'), er, s);
+  f.onsubmit = async e => {
+    e.preventDefault(); if (t.value.trim().length < 5) { er.textContent = 'Escreva um pouco mais.'; t.focus(); return; } s.disabled = true; er.textContent = '';
+    try { const r = await fetch(PUSH.url + '/sugestao', { method: 'POST', body: JSON.stringify({ texto: t.value, tipo }) }); if (r.status === 429) throw 'Muita gente mandando agora. Tente de novo em um minuto.'; if (!r.ok) throw 0; abre('Recebido!', 'titulo', mk('p', 'Valeu por ajudar a melhorar o Dropou.'), mk('button', 'Fechar', 'pri', () => $('folha').close())); }
+    catch (x) { s.disabled = false; er.textContent = typeof x === 'string' ? x : 'Não enviou. Veja a internet e tente de novo.'; }
+  };
+  abre('Mandar sugestão', 'titulo', f);
+}
+function apoiar() {
+  const er = mk('p', '', 'f'), c = mk('textarea'), q = new Image(), b = mk('button', 'Copiar código Pix', 'pri', async () => { try { await navigator.clipboard.writeText(DOAR); } catch (e) { c.select(); document.execCommand('copy'); } b.textContent = 'Copiado!'; er.textContent = 'No app do seu banco, escolha Pix copia e cola.'; });
+  c.readOnly = true; c.rows = 3; c.value = DOAR; c.setAttribute('aria-label', 'Código Pix copia e cola'); c.onfocus = () => c.select(); er.setAttribute('role', 'status'); q.src = 'pix.svg'; q.alt = 'QR code do Pix'; q.width = q.height = 200;
+  abre('Apoiar com Pix', 'titulo', div('pix', mk('p', 'Escolha o valor no app do banco. É opcional e não libera nada a mais. Vai aparecer o nome da pessoa que cuida do Dropou.'), b, er, q, c, mk('p', 'Tem menos de 18 anos? Fale antes com quem cuida de você.', 'f')));
+}
+// doação: só no site, e só depois de rodar pix/gerar.mjs com a chave. No app, Apple e Google têm regra própria para isso.
+const DOAR = document.querySelector('meta[name=doacao]')?.content || '';
+{
+  const b = [PUSH.url && !/claude/.test(location.hostname) && mk('button', 'Mandar sugestão', 'pri', sugerir), !NT && DOAR && mk('button', 'Apoiar com Pix', '', apoiar)].filter(Boolean);
+  if (b.length) $('ajude').append(caixa('Ajude a melhorar o Dropou', b.length > 1 ? 'Conte o que falta. E se quiser, apoie com qualquer valor: é opcional e não libera nada a mais.' : 'Tem uma ideia ou achou um problema? Conta pra gente.', div('acoes', ...b)));
+}
+
 // ---------- navegação ----------
 const T = { inicio: telaInicio, ofertas: telaOfertas, agenda: telaAgenda, lista: telaLista }, ANTIGAS = { gratis: 'inicio', olho: 'lista', novos: 'agenda' };
 function pinta() {

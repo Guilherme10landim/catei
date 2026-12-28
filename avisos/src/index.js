@@ -9,6 +9,7 @@ const txt = o => b64(new TextEncoder().encode(JSON.stringify(o)));
 
 const tabelas = db => db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS estado (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS sugestoes (id INTEGER PRIMARY KEY, em INTEGER NOT NULL, tipo TEXT NOT NULL, texto TEXT NOT NULL, de TEXT NOT NULL)'),
   db.prepare("CREATE TABLE IF NOT EXISTS inscritos (entrega TEXT PRIMARY KEY, recebeu TEXT NOT NULL DEFAULT '', tentou INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID"),
 ]);
 // colunas que vieram depois; quem já estava inscrito continua, recebendo de tudo
@@ -128,6 +129,44 @@ export async function rodada(env, hora = (new Date().getUTCHours() + 21) % 24) {
   console.log(JSON.stringify({ enviados: st.filter(foi).length, falhas: st.filter(s => !foi(s)) }));
 }
 
+// ---------- sugestões ----------
+// só texto, tipo e se veio do site ou do app; somem depois de 6 meses. Quem lê precisa do código, que nasce no banco (estado, chave 'leitura')
+const APP = ['https://localhost', 'capacitor://localhost'];
+async function codigo(db) {
+  const c = await le(db, 'leitura'); if (c) return c;
+  await db.prepare('INSERT OR IGNORE INTO estado VALUES (?, ?)').bind('leitura', JSON.stringify(b64(crypto.getRandomValues(new Uint8Array(24))))).run(); return le(db, 'leitura');
+}
+async function sugestao(req, env, diz) {
+  let b; try { b = JSON.parse((await req.text()).slice(0, 8000)); } catch {} const texto = typeof b?.texto === 'string' ? b.texto.trim().slice(0, 600) : '';
+  if (texto.length < 5) return diz({ erro: 'texto curto' }, 400);
+  if (env.LIMITE && !(await env.LIMITE.limit({ key: req.headers.get('cf-connecting-ip') || 'x' })).success) return diz({ erro: 'muitas de uma vez' }, 429);
+  await prepara(env.DB); const t = Date.now(), { n } = await env.DB.prepare('SELECT count(*) n FROM sugestoes WHERE em > ?').bind(t - DIA).first(); if (n >= 500) return diz({ erro: 'muitas hoje' }, 429);
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO sugestoes (em, tipo, texto, de) VALUES (?, ?, ?, ?)').bind(t, b.tipo === 'problema' ? 'problema' : 'ideia', texto, APP.includes(req.headers.get('origin')) ? 'app' : 'site'),
+    env.DB.prepare('DELETE FROM sugestoes WHERE em < ?').bind(t - 180 * DIA),
+  ]);
+  return diz({ ok: true });
+}
+async function leitura(req, env) {
+  await prepara(env.DB); let b; try { b = JSON.parse((await req.text()).slice(0, 500)); } catch {}
+  if (env.LIMITE && !(await env.LIMITE.limit({ key: 'ler ' + req.headers.get('cf-connecting-ip') })).success) return Response.json({ erro: 'espere um minuto' }, { status: 429 });
+  if (typeof b?.codigo !== 'string' || b.codigo !== await codigo(env.DB)) return Response.json({ erro: 'código' }, { status: 403 });
+  if (Number.isInteger(b.apagar)) await env.DB.prepare('DELETE FROM sugestoes WHERE id = ?').bind(b.apagar).run();
+  return Response.json((await env.DB.prepare('SELECT id, em, tipo, texto, de FROM sugestoes ORDER BY id DESC LIMIT 200').all()).results, { headers: { 'cache-control': 'no-store' } });
+}
+// o código vai depois do # do endereço, que o navegador não manda para servidor nenhum
+const PAGINA = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sugestões do Dropou</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 18px;color:#15151c;background:#fff}article{background:#f3f4f9;border-radius:20px;padding:16px 18px;margin:12px 0}p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}small{color:#5c5e6b}button{font:inherit;font-size:15px;border:0;background:none;text-decoration:underline;padding:8px 0 8px 14px;color:inherit;cursor:pointer}</style>
+<h1>Sugestões do Dropou</h1><div id="l">Carregando…</div><script>
+const l = document.getElementById('l'), el = (t, x) => { const e = document.createElement(t); e.textContent = x; return e; };
+async function ve(apagar) {
+  const r = await fetch('/ler', { method: 'POST', body: JSON.stringify({ codigo: location.hash.slice(1), apagar }) }).catch(() => null), d = r && await r.json();
+  if (!r || !r.ok) { l.textContent = r && r.status === 403 ? 'Este link não abre as sugestões. Use o link completo.' : 'Não carregou. Tente de novo daqui a pouco.'; return; }
+  l.replaceChildren(...d.length ? d.map(s => { const a = el('article', ''), b = el('button', 'Apagar'); b.onclick = () => ve(s.id); a.append(el('p', s.texto), el('small', (s.tipo === 'problema' ? 'Problema' : 'Ideia') + ', pelo ' + s.de + ', ' + new Date(s.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })), b); return a; }) : [el('p', 'Nenhuma sugestão ainda.')]);
+}
+ve();
+</script></html>`;
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), casa = new URL(env.SITE).origin, cab = { 'access-control-allow-origin': casa, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' };
@@ -136,6 +175,12 @@ export default {
     if (req.method === 'GET' && u.pathname === '/') return new Response('O servidor de avisos do Dropou está funcionando.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (req.method === 'GET' && u.pathname === '/chave') { await prepara(env.DB); return diz({ chave: (await chaves(env.DB)).publica }); }
     if (req.method === 'GET' && u.pathname === '/gratis') { await prepara(env.DB); return Response.json(await epic(env), { headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=120' } }); }
+    if (req.method === 'GET' && u.pathname === '/sugestoes') return new Response(PAGINA, { headers: { 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'" } });
+    if (req.method === 'POST' && u.pathname === '/ler') return leitura(req, env);
+    if (req.method === 'POST' && u.pathname === '/sugestao') {
+      const o = req.headers.get('origin'); if (o !== casa && !APP.includes(o)) return diz({ erro: 'origem' }, 403);
+      cab['access-control-allow-origin'] = o; return sugestao(req, env, diz);
+    }
     if (req.method !== 'POST' || !['/entrar', '/sair', '/recado'].includes(u.pathname)) return diz({ erro: 'não existe' }, 404);
     if (req.headers.get('origin') !== casa) return diz({ erro: 'origem' }, 403);
     let entrega, prefs; try { const b = JSON.parse((await req.text()).slice(0, 30000)); entrega = b.entrega; prefs = escolhas(b.prefs); } catch {}

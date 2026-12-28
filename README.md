@@ -20,3 +20,6 @@ Antes da loja: confirmar o nome e trocar `br.app.dropou` se preciso (não muda d
 
 ## Próximas promoções
 `coletor/base.json`, em `eventos`: datas com fonte (as da Steam vêm da página oficial da Valve). O coletor gera `agenda/<id>.ics`, que é o lembrete de quem usa o site. As capas (`img`) vêm das lojas e não ficam guardadas aqui.
+
+## Doação
+Pix direto, só no site. `pix/gerar.mjs <chave aleatória>` liga; sem chave, desliga. No app das lojas fica escondido por causa das regras de pagamento.
