@@ -95,8 +95,8 @@ function proximo(p) { const e = div('', div('', mk('strong', /surpresa/i.test(p.
 
 // ---------- promoções ----------
 function cartao(j) {
-  const o = ofertas(j), m = o[0], b = mk('button', null, 'jogo', () => ficha(j)), s = mk('span', `-${m.desc}%`, 'desc');
-  b.append(capa(j, s), mk('b', j.nome), preco(m), mk('small', LOJAS[m.loja].nome + (o.length > 1 ? ` e mais ${o.length - 1} ${o.length === 2 ? 'loja' : 'lojas'}` : ''))); return b;
+  const o = ofertas(j), m = o[0], b = mk('button', null, 'jogo', () => ficha(j)), p = preco(m); p.firstChild.after(mk('span', `-${m.desc}%`, 'desc'));
+  b.append(capa(j), mk('b', j.nome), p, mk('small', LOJAS[m.loja].nome + (o.length > 1 ? ` e mais ${o.length - 1} ${o.length === 2 ? 'loja' : 'lojas'}` : ''))); return b;
 }
 const grade = l => div('grade', ...l.map(cartao));
 function telaOfertas() {

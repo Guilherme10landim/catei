@@ -33,7 +33,7 @@ input{width:100%;font-weight:500}input::placeholder{color:var(--fraco)}
 .capa.sem{background:hsl(var(--h) 45% 32%)}
 
 #hoje .capa{border-radius:18px}
-#hoje .selo{position:absolute;left:12px;bottom:12px;padding:7px 12px 6px;border-radius:8px;background:var(--am);color:var(--ama);font:400 21px/1 Anton,Impact,sans-serif}
+#hoje .selo{position:absolute;left:12px;bottom:12px;padding:7px 12px 6px;border-radius:8px;background:#17130f;color:var(--am);font:400 21px/1 Anton,Impact,sans-serif}
 #hoje .txt{padding-top:14px}#hoje h1{margin-bottom:6px}#hoje .acoes{display:flex;gap:10px;margin-top:16px}#hoje .pri{flex:1;min-height:54px;font-size:18px}
 #depois{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--caixa)}#depois .bot{background:var(--bg);flex:none}
 
@@ -42,7 +42,7 @@ input{width:100%;font-weight:500}input::placeholder{color:var(--fraco)}
 .jogo b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:9px;font-size:16px;font-weight:700;line-height:1.25}
 .pr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;margin-top:5px}.pr strong{font-size:20px;font-weight:850;letter-spacing:-.01em}.pr s{color:var(--fraco);font-size:14px}
 .jogo small{display:block;margin-top:3px;font-size:14px;line-height:1.3;color:var(--fraco)}
-.desc{position:absolute;right:8px;top:8px;padding:4px 7px;border-radius:7px;background:#d42a0c;color:#fff!important;font-weight:800;font-size:15px!important;line-height:1.1!important}
+.desc{align-self:center;padding:3px 6px;border-radius:6px;background:#d42a0c;color:#fff;font-weight:800;font-size:14px;line-height:1.2}.jogo .pr s{flex-basis:100%}
 #mais{width:100%;margin-top:24px}
 #busca{margin:14px 0 10px}#filtros{display:grid;gap:10px}#conta{margin:14px 0;color:var(--fraco)}#ordem{width:100%;appearance:none;padding-right:40px;background:var(--caixa) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 14px center/18px}
 
