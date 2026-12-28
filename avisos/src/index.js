@@ -52,7 +52,26 @@ const LOJAS = Object.keys(NA), TIPOS = ['gratis', 'lista', 'plano', 'promo'], DI
 const reais = v => 'R$ ' + v.toFixed(2).replace('.', ',');
 const ate = d => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-async function doSite(env) { const r = await fetch(new URL('avisos.json?t=' + Date.now(), env.SITE)); if (!r.ok) throw new Error('o site respondeu ' + r.status); return r.json(); }
+// o grátis da Epic troca às 13h e a coleta do GitHub pode atrasar horas, então ele é lido direto da loja a cada 10 minutos
+const EPIC = 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR';
+async function epic(env) {
+  const g = await le(env.DB, 'epic'), t = Date.now(), vivos = l => l.filter(x => Date.parse(x.fim) > t); if (g && t - g.em < 9.5 * 6e4) return vivos(g.l);
+  let l = g ? g.l : [];
+  try {
+    const r = await fetch(EPIC, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error('a Epic respondeu ' + r.status);
+    const novos = [];
+    for (const e of (await r.json()).data.Catalog.searchStore.elements) for (const p of [...(e.promotions?.promotionalOffers || []), ...(e.promotions?.upcomingPromotionalOffers || [])].flatMap(x => x.promotionalOffers)) if (p.discountSetting.discountPercentage === 0 && Date.parse(p.endDate) > t) {
+      const s = [e.catalogNs?.mappings?.[0]?.pageSlug, e.offerMappings?.[0]?.pageSlug, e.productSlug].find(x => /^[a-z0-9][\w-]*(\/home)?$/i.test(x || '')), fotos = (e.keyImages || []).filter(k => /^https:/.test(k.url));
+      novos.push({ id: 'epic-' + e.id, nome: /mystery game/i.test(e.title) ? 'Jogo surpresa da Epic' : e.title.replace(/[™®©]/g, '').trim(), loja: 'epic', ini: p.startDate, fim: p.endDate, hora: 1, ...(s && { url: 'https://store.epicgames.com/pt-BR/p/' + s.replace('/home', '') }), img: (fotos.find(k => k.type === 'OfferImageWide') || fotos[0])?.url });
+    }
+    if (novos.length) l = novos.sort((a, b) => a.ini.localeCompare(b.ini));
+  } catch (e) { console.log('Epic não respondeu', e.message); }
+  await grava(env.DB, 'epic', { em: t, l }); return vivos(l);
+}
+async function doSite(env) {
+  const r = await fetch(new URL('avisos.json?t=' + Date.now(), env.SITE)); if (!r.ok) throw new Error('o site respondeu ' + r.status);
+  const d = await r.json(), l = await epic(env); if (l.length) d.gratis = [...l, ...d.gratis.filter(g => g.loja !== 'epic')]; return d;
+}
 // o que vale para todo mundo agora, antes das escolhas de cada um
 function gerais(d, t) {
   const l = [], foi = x => Date.parse(x.ini) <= t && !(Date.parse(x.fim) <= t), novo = (x, dias) => t - Date.parse(x.ini) < dias * DIA;
@@ -116,6 +135,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cab });
     if (req.method === 'GET' && u.pathname === '/') return new Response('O servidor de avisos do Dropou está funcionando.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (req.method === 'GET' && u.pathname === '/chave') { await prepara(env.DB); return diz({ chave: (await chaves(env.DB)).publica }); }
+    if (req.method === 'GET' && u.pathname === '/gratis') { await prepara(env.DB); return Response.json(await epic(env), { headers: { 'access-control-allow-origin': '*', 'cache-control': 'max-age=120' } }); }
     if (req.method !== 'POST' || !['/entrar', '/sair', '/recado'].includes(u.pathname)) return diz({ erro: 'não existe' }, 404);
     if (req.headers.get('origin') !== casa) return diz({ erro: 'origem' }, 403);
     let entrega, prefs; try { const b = JSON.parse((await req.text()).slice(0, 30000)); entrega = b.entrega; prefs = escolhas(b.prefs); } catch {}

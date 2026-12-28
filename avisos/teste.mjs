@@ -6,12 +6,12 @@ const { Miniflare, Response, convertV4MiniflareOptions } = createRequire(createR
 const ok = (n, b) => { console.log(b ? 'ok   ' : 'FALHA', n); if (!b) process.exitCode = 1; };
 const H = 36e5, t0 = Date.now(), iso = d => new Date(t0 + d).toISOString(), casa = 'https://dropou.pages.dev';
 const d = { atualizado: '1', gratis: [{ id: 'a', nome: 'Jogo A', loja: 'epic', ini: iso(-H), fim: iso(9 * H) }], eventos: [], precos: {} };
-let pedidos = [], status = {};
+let pedidos = [], status = {}, daEpic = [];
 const codigo = readFileSync(new URL('src/index.js', import.meta.url), 'utf8');
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: [{ type: 'ESModule', path: 'index.js', contents: codigo.replace('async fetch(req, env) {', "async fetch(req, env) { if (new URL(req.url).pathname === '/_rodada') { await rodada(env, +new URL(req.url).searchParams.get('h')); return new Response('ok'); }") }],
   compatibilityDate: '2026-10-01', d1Databases: { DB: 'x' }, bindings: { SITE: casa + '/' },
-  outboundService: r => { if (r.url.includes('avisos.json')) return Response.json(d); pedidos.push({ url: r.url, h: Object.fromEntries(r.headers) }); return new Response(null, { status: status[r.url] || 201 }); },
+  outboundService: r => { if (r.url.includes('avisos.json')) return Response.json(d); if (r.url.includes('epicgames.com')) return daEpic ? Response.json({ data: { Catalog: { searchStore: { elements: daEpic } } } }) : new Response('', { status: 500 }); pedidos.push({ url: r.url, h: Object.fromEntries(r.headers) }); return new Response(null, { status: status[r.url] || 201 }); },
 }));
 const post = (p, b, origin = casa) => mf.dispatchFetch('http://x' + p, { method: 'POST', headers: { origin }, body: JSON.stringify(b) });
 const rodar = async (h = 13) => { pedidos = []; const r = await mf.dispatchFetch('http://x/_rodada?h=' + h); if (!r.ok) throw new Error(await r.text()); return pedidos.length; };
@@ -65,4 +65,10 @@ ok('manda em lotes de 40 e insiste só em quem falhou', lotes[0] === 40 && lotes
 status = {}; ok('tenta de novo e acaba', await rodar() === 1 && await rodar() === 0);
 ok('aparelho desligado sai da lista', await total() === antes - 1);
 await post('/sair', { entrega: E('1') }); ok('sair apaga', await total() === antes - 2);
+// a Epic lida direto da loja, sem esperar o site
+const oferta = (id, title, ini, fim, mais = {}) => ({ id, title, productSlug: title.toLowerCase(), keyImages: [], promotions: { promotionalOffers: [{ promotionalOffers: [{ startDate: ini, endDate: fim, discountSetting: { discountPercentage: 0 } }] }] }, ...mais }), esquece = () => db.prepare("DELETE FROM estado WHERE chave = 'epic'").run();
+await db.prepare('DELETE FROM inscritos').run(); d.precos = {}; await post('/entrar', { entrega: E('z'), prefs: tudo });
+daEpic = [oferta('nov', 'Novissimo', iso(-500), iso(24 * H))]; await esquece(); ok('jogo novo da Epic avisa antes de o site atualizar', await rodar() === 1 && (await recado('z')).titulo === 'Novissimo tá de graça');
+const g = await (await mf.dispatchFetch('http://x/gratis')).json(); ok('o site recebe a lista da Epic', g.length === 1 && g[0].id === 'epic-nov' && g[0].url.endsWith('/p/novissimo'));
+daEpic = null; await db.prepare("UPDATE estado SET valor = json_set(valor, '$.em', 0) WHERE chave = 'epic'").run(); ok('Epic fora do ar não derruba nem repete', await rodar() === 0 && (await (await mf.dispatchFetch('http://x/gratis')).json()).length === 1);
 await mf.dispose();

@@ -257,7 +257,10 @@ tela = daqui() || 'inicio'; pinta();
 
 const pega = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
 // no app instalado: primeiro o site, e sem internet os preços que vieram junto
-(NT && NT.site ? pega(NT.site + '/dados.json').catch(() => pega('dados.json')) : pega('dados.json')).then(d => {
+(NT && NT.site ? pega(NT.site + '/dados.json').catch(() => pega('dados.json')) : pega('dados.json')).then(async d => {
+  // o grátis da Epic vem fresco do servidor de avisos; se ele demorar, vale o da última coleta
+  const e = PUSH.url && !/claude/.test(location.hostname) ? await fetch(PUSH.url + '/gratis', { signal: AbortSignal.timeout(2500) }).then(r => r.ok ? r.json() : []).catch(() => []) : [];
+  if (Array.isArray(e) && e.length) d.gratis = [...e.map(x => ({ ...x, img: x.img || d.gratis.find(g => g.id === x.id)?.img })), ...d.gratis.filter(g => g.loja !== 'epic')];
   D = d; D.eventos ||= []; $('carga').hidden = true; avisar();
   $('rodape').textContent = `Preços de ${quando(d.atualizado, 1)}. Steam, Xbox, Nintendo e os jogos grátis da Epic são lidos direto das lojas. Os preços da PlayStation e as ofertas pagas da Epic vêm de reportagens, com link em cada uma.${Object.keys(AFILIADO).length ? ' Alguns links pagam comissão ao Dropou, sem mudar o seu preço.' : ''}`; pinta();
 }).catch(e => { console.error(e); $('carga').textContent = 'Não consegui carregar as ofertas. Recarregue a página.'; });
