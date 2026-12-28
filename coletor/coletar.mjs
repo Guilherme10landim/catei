@@ -4,6 +4,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 const aqui = new URL('.', import.meta.url), HOJE = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10), AGORA = new Date();
 const base = JSON.parse(await readFile(new URL('base.json', aqui)));
+// a rodada anterior cobre a loja que falhar hoje, até a oferta vencer
+const antes = await readFile(new URL('../dados.json', aqui)).then(JSON.parse).catch(() => ({ jogos: [], gratis: [] }));
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 async function pega(url, json) {
   for (let i = 0; ; i++) try { const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; radar-de-ofertas)', 'accept-language': 'pt-BR' }, signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return json ? await r.json() : await r.text(); } catch (e) { if (i >= 2) throw e; await dorme(2000 * (i + 1)); }
@@ -20,7 +22,7 @@ function poe(nome, o) {
   const i = j.ofertas.findIndex(x => x.loja === o.loja); if (i < 0) j.ofertas.push(o); else if (o.preco < j.ofertas[i].preco) j.ofertas[i] = o;
 }
 const feito = {}, falhou = {};
-async function loja(id, f) { try { const n = await f(); if (!n) throw new Error('veio vazio'); feito[id] = n; } catch (e) { falhou[id] = e.message; } }
+async function loja(id, f) { const t = Date.now(); try { const n = await f(); if (!n) throw new Error('veio vazio'); feito[id] = n; } catch (e) { falhou[id] = e.message; } console.log(id, feito[id] ?? 'falhou: ' + falhou[id], Math.round((Date.now() - t) / 1000) + ' s'); }
 
 await loja('steam', async () => {
   let n = 0; for (let s = 0; s < 300; s += 100) {
@@ -52,7 +54,13 @@ await loja('xbox', async () => {
       if (m) { n++; const u = `https://www.xbox.com/pt-BR/games/store/jogo/${p.ProductId}`; poe(t, { loja: 'xbox', preco: m.p, de: m.de, desc: Math.round((1 - m.p / m.de) * 100), ...(m.f && +m.f.slice(0, 4) < 2100 && { fim: m.f }), url: u, visto: HOJE, fonte: u }); }
     }
   };
-  for (let i = 0; i < nomes.length; i += 4) await Promise.all(nomes.slice(i, i + 4).map(x => um(x).catch(() => erros++))); if (erros > nomes.length / 3) throw new Error(erros + ' buscas falharam'); return n;
+  const limite = Date.now() + 5 * 6e4;
+  for (let i = 0; i < nomes.length; i += 4) {
+    await Promise.all(nomes.slice(i, i + 4).map(x => um(x).catch(() => erros++)));
+    if (i === 4 && erros === 8) throw new Error('as 8 primeiras buscas falharam');
+    if (Date.now() > limite) { console.log(`xbox: parei em ${i + 4} de ${nomes.length} por tempo`); break; }
+  }
+  if (erros > nomes.length / 3) throw new Error(erros + ' buscas falharam'); return n;
 });
 let gratis = base.gratis.filter(g => g.loja !== 'epic');
 await loja('epic', async () => {
@@ -60,7 +68,9 @@ await loja('epic', async () => {
   for (const e of d.data.Catalog.searchStore.elements) for (const p of [...(e.promotions?.promotionalOffers || []), ...(e.promotions?.upcomingPromotionalOffers || [])].flatMap(x => x.promotionalOffers)) if (p.discountSetting.discountPercentage === 0 && new Date(p.endDate) > AGORA) l.push({ id: 'epic-' + e.id, nome: /mystery game/i.test(e.title) ? 'Jogo surpresa da Epic' : limpo(e.title), loja: 'epic', ini: p.startDate, fim: p.endDate, hora: 1, fonte: 'https://store.epicgames.com/pt-BR/free-games' });
   l.sort((a, b) => a.ini.localeCompare(b.ini)); gratis = [...l, ...gratis]; return l.length;
 });
-if (falhou.epic) gratis = base.gratis;
+if (falhou.epic) { const ja = antes.gratis.filter(g => g.loja === 'epic' && new Date(g.fim) > AGORA); gratis = ja.length ? [...ja, ...gratis] : base.gratis; }
+const vale = o => o.fim ? new Date(o.fim) > AGORA : new Date(o.visto + 'T03:00:00Z').getTime() + 3 * 864e5 > AGORA;
+for (const j of antes.jogos) for (const o of j.ofertas) if (falhou[o.loja] && vale(o)) poe(j.nome, { ...o });
 // base.json completa o que as lojas não entregaram: sempre PlayStation e Epic paga; Steam, Xbox e Nintendo só se a leitura falhou
 for (const j of base.jogos) for (const o of j.ofertas) if (new Date(o.fim) > AGORA && (o.loja === 'ps' || o.loja === 'epic' || falhou[o.loja])) poe(j.nome, { ...o });
 const lista = [...jogos.values()]; if (!feito.steam && !feito.xbox && !feito.nintendo) { console.error('Nenhuma loja respondeu, dados.json não foi trocado.', falhou); process.exit(1); }
