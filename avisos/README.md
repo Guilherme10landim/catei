@@ -1,7 +1,7 @@
 # Avisos do Dropou
-Servidor pequeno (Cloudflare Workers + D1) que manda uma notificação quando sai um jogo de graça na Epic.
+Servidor pequeno (Cloudflare Workers + D1) que manda uma notificação quando sai um jogo de graça, um jogo da lista chega no preço, entra jogo na assinatura ou começa promoção grande, em todas as lojas.
 
-- Guarda só o endereço de entrega que o navegador cria. Sem nome, e-mail ou conta.
+- Sem nome, e-mail ou conta. O que fica guardado está no fim desta página.
 - A cada 5 minutos lê `avisos.json` do site e compara com as escolhas de cada aparelho: jogo de graça, preço da lista, PS Plus e Game Pass, promoção grande, por loja. Envia entre 9h e 22h de São Paulo, até 40 aparelhos por rodada (cerca de 480 por hora), porque o plano grátis limita a 50 pedidos por rodada.
 - As chaves de assinatura nascem na primeira visita e ficam no banco. Apagar o banco desliga os avisos de todo mundo.
 - Depois de publicar, coloque o endereço em `<meta name="avisos">` no `index.html`. Vazio, o botão não aparece no site.
