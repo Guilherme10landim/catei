@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Dropou//PT-BR
+BEGIN:VEVENT
+UID:steam-desktop-27@dropou
+DTSTAMP:20270102T113500Z
+DTSTART:20270114T180000Z
+DURATION:PT30M
+SUMMARY:Festival de jogos de canto de tela
+DESCRIPTION:Joguinhos que ficam rodando enquanto você faz outra coisa no
+  PC.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Festival de jogos de canto de tela
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
